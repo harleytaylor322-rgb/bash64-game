@@ -32,6 +32,22 @@ b{color:var(--fg)}
 #scienceSwitch small{font-weight:500;color:#aeb8dc}
 @media(max-width:480px){#scienceAnswers{grid-template-columns:1fr}}
 
+/* Preserve the game's 16:9 layout in fullscreen; letterbox rather than stretch. */
+.wrap:fullscreen,.wrap:-webkit-full-screen{
+ width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;
+ aspect-ratio:auto!important;border:0!important;border-radius:0!important;
+ margin:0!important;padding:0!important;box-shadow:none!important;background:#090d20!important;
+}
+.wrap:fullscreen canvas,.wrap:-webkit-full-screen canvas{
+ position:absolute!important;left:50%!important;top:50%!important;
+ width:min(100vw,177.7778vh)!important;height:min(100vh,56.25vw)!important;
+ max-width:none!important;max-height:none!important;
+ transform:translate(-50%,-50%)!important;object-fit:fill!important;
+}
+.wrap:fullscreen #touchControls,.wrap:-webkit-full-screen #touchControls{width:100%;height:100%;pointer-events:none}
+.wrap:fullscreen #fullscreenBtn,.wrap:-webkit-full-screen #fullscreenBtn{z-index:20}
+
+
 #deviceBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(100%,960px);color:#c9d7f2;font:700 11px system-ui,sans-serif}
 #deviceBar button{border:1px solid #65769b;border-radius:8px;padding:8px 12px;background:#17233d;color:#fff;font-weight:800;cursor:pointer}
 #deviceStatus{opacity:.8}
