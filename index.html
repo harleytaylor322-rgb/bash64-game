@@ -160,6 +160,20 @@ for(const ch of CH){
 }
 
 
+/* BASH 64 fighter overhaul: aerial kits, signature specials and character silhouettes. */
+const BASH64_FIGHTER_OVERHAUL=true;
+const AIR_STYLE={KAI:[.92,1.12,1.08,1.08],NOVA:[1.02,1.05,1.12,1.04],RENN:[.82,1.18,1.18,.9],BRUNO:[1.22,1.16,.9,1.2],ARIA:[.9,1.2,1.16,.92],SHADE:[.86,1.14,1.2,.94],VOLT:[1.02,1.1,1.12,1.04],EMBER:[1.1,1.02,.96,1.16],GLITCH:[.82,1.22,1.25,.88],TERRA:[1.24,1.12,.88,1.22],FROST:[.98,1.2,1.1,1.06],ONYX:[.84,1.16,1.22,.9],MIRA:[1.02,1.08,1.16,1.08],BRICK:[1.2,1.08,.92,1.2],RIPTIDE:[.96,1.16,1.12,1.04],PIXEL:[.98,1.08,1.18,1]};
+for(const ch of CH){const q=AIR_STYLE[ch.n]||AIR_STYLE.KAI;ch.airMv={};for(const [i,k] of ["jab","side","up","down"].entries()){const m=ch.mv[k],scale=q[i];ch.airMv[k]=[Math.max(3,m[0]*scale),m[1]*(.96+scale*.06),Math.round(m[2]*(1.08+(scale-1)*.35)),Math.round(m[3]*1.12),m[4],m[5]+(k==="down"?3:-2),Math.max(12,m[6]+2),Math.max(3,m[7]-1),Math.max(8,m[8]-1),k==="up"?82:k==="down"?-68:k==="side"?32:22]}}
+function bashSpecial(name,slot,patch){const ch=CH.find(q=>q.n===name);if(ch)Object.assign(ch.sp[slot],patch)}
+bashSpecial("EMBER","d",{k:"burst",nm:"Magma Eruption",dmg:10,kb:3.9,dur:19,w:42,h:24});
+bashSpecial("TERRA","d",{k:"burst",nm:"Faultline Quake",dmg:12,kb:4.1,dur:20,w:46,h:24});
+bashSpecial("FROST","d",{k:"burst",nm:"Absolute Zero",dmg:8,kb:3.7,dur:20,w:40,h:25});
+bashSpecial("VOLT","d",{k:"burst",nm:"Thunderclap",dmg:8,kb:3.8,dur:18,w:38,h:24});
+bashSpecial("MIRA","d",{k:"burst",nm:"Astral Nova",dmg:9,kb:3.8,dur:20,w:42,h:26});
+bashSpecial("RIPTIDE","d",{k:"burst",nm:"Riptide Vortex",dmg:8,kb:3.8,dur:20,w:42,h:24});
+bashSpecial("GLITCH","s",{k:"blink",nm:"Frame Skip",dmg:7,kb:3.5,dur:16,w:25,h:22,range:30});
+bashSpecial("ONYX","s",{k:"blink",nm:"Rift Ambush",dmg:8,kb:3.8,dur:17,w:27,h:23,range:34});
+
 const PL=[{x:60,y:120,w:200,h:50},{x:92,y:86,w:50,h:4},{x:178,y:86,w:50,h:4}];
 let state='title',sel=0,fs=[],pj=[],keys={},press={},shake=0,parts=[],winner=null,t=0,cdn=0;
 let gameMode='cpu',stagePick=0,p2Sel=1,cpuSel=2;
@@ -307,7 +321,7 @@ function spark(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v
 function doAtk(f,c){
  if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');
  const moving=!f.ai&&Math.abs(f.vx)>1.15&&(c.l||c.r),air=!f.ground;
- const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab',m=f.ch.mv[k];
+ const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab',m=air&&f.ch.airMv?f.ch.airMv[k]:f.ch.mv[k];
 
  f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1),kb:m[1],w:m[2],h:m[3],ox:m[4],oy:m[5],dur:m[6],a0:m[7],a1:m[8],ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[]};
  if(k==='dash')spark(f.x+f.dir*7,f.y-8,f.ch.a,5);else if(k==='up')spark(f.x,f.y-15,f.ch.a,4);else spark(f.x+f.dir*6,f.y-9,f.ch.a,3);
@@ -322,7 +336,9 @@ function doSp(f,c){if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const sl=c.u?'u':c
  else if(s.k==='dash')f.atk={...base,w:s.w||16,h:s.h||14,ox:0,oy:2,a0:2,a1:s.dur,ang:35,mvx:s.vx*f.dir,gv:1};
  else if(s.k==='rise'){f.ub=f.ground?0:1;f.ground=false;f.atk={...base,w:16,h:24,ox:-8,oy:2,a0:2,a1:s.dur,ang:90,mvy:-s.vy,gv:1};spark(f.x,f.y,'#fff',6)}
  else if(s.k==='slam'){const air=!f.ground;if(!air){f.vy=-2.6;f.ground=false}f.atk={...base,w:26,h:14,ox:-13,oy:-2,a0:3,a1:s.dur,ang:air?-80:60,mvy:air?5.5:undefined,gv:air?1:0}}
- else f.atk={...base,w:s.w,h:22,ox:-s.w/2,oy:0,a0:4,a1:s.dur-3,ang:50,mvx:0,inv:1,gv:0}}
+  else if(s.k==='burst'){const w=s.w||40;f.atk={...base,w,h:s.h||24,ox:-w/2,oy:1,a0:3,a1:s.dur-2,ang:55,mvx:0,inv:1,gv:0};shake=3;spark(f.x,f.y-5,f.ch.a,12)}
+  else if(s.k==='blink'){f.x+=f.dir*(s.range||28);f.inv=Math.max(f.inv,5);const w=s.w||26;f.atk={...base,w,h:s.h||22,ox:0,oy:0,a0:1,a1:s.dur-2,ang:38,mvx:0,inv:1,gv:0};spark(f.x-f.dir*18,f.y-8,f.ch.a,10);spark(f.x,f.y-8,f.ch.a,8)}
+  else f.atk={...base,w:s.w,h:22,ox:-s.w/2,oy:0,a0:4,a1:s.dur-3,ang:50,mvx:0,inv:1,gv:0}}
 function hurt(o,dir,dmg,kb0,ang){
  o.dmg+=dmg*RULES.rt;
  const percentScale=1+o.dmg*.0125,weightScale=Math.pow(100/Math.max(55,o.ch.wt),.42);
@@ -512,6 +528,19 @@ function build(f,S,keep){const ch=f.ch,G=new THREE.Group(),P={};
   const bow=new THREE.Mesh(new THREE.TorusGeometry(5,.45,5,14,Math.PI),trim);bow.position.set(0,-5,0);bow.rotation.z=-Math.PI/2;weapon.add(bow);blade(.45,12,.45,metal,0,-6,0);
  }
  weapon.rotation.z=-.22;
+ // Extra signature silhouettes: readable shapes unique to each fighter.
+ const sig=gp(G,0,0,0);P.sig=sig;
+ if(ch.n==="VOLT"){for(const d of [-1,1]){const bolt=cn(sig,2.2,11,trim,d*7,8,-1,5);bolt.rotation.z=d*.35;sp(sig,1.8,bright,d*9,5,1)}}
+ else if(ch.n==="EMBER"){for(let i=-2;i<=2;i++){const flame=cn(sig,1.8+Math.abs(i)*.25,7+Math.abs(i)*1.2,trim,i*2.5,16,0,5);flame.rotation.z=i*.12}}
+ else if(ch.n==="GLITCH"){for(let i=0;i<4;i++){const cube=bx(sig,2.4,2.4,2.4,i%2?trim:bright,(i-1.5)*5,7+(i%2)*5,-5);cube.rotation.set(i*.4,i*.7,i*.3)}}
+ else if(["TERRA","BRUNO","BRICK"].includes(ch.n)){for(const d of [-1,1]){const plate=bx(sig,5,3.4,5,trim,d*7,8,0);plate.rotation.z=-d*.22;sp(sig,1.5,gold,d*7,10,2)}}
+ else if(ch.n==="FROST"){for(const d of [-1,1]){const crystal=cn(sig,2.2,12,bright,d*7,9,-1,5);crystal.rotation.z=d*.3;const shard=cn(sig,1.4,8,trim,d*10,4,-2,5);shard.rotation.z=-d*.4}}
+ else if(ch.n==="MIRA"){const halo=new THREE.Mesh(new THREE.TorusGeometry(7,.45,5,18),trim);halo.position.set(0,13,-3);halo.rotation.x=.8;sig.add(halo);for(let i=0;i<3;i++)sp(sig,1.5,bright,Math.cos(i*2.1)*8,13+Math.sin(i*2.1)*4,-2)}
+ else if(ch.n==="RIPTIDE"){for(const d of [-1,1]){const fin=cn(sig,3,12,trim,d*7,3,-4,5);fin.rotation.z=d*-.7;fin.rotation.x=.35}}
+ else if(ch.n==="ARIA"){for(const d of [-1,1]){const wing=bx(sig,2,13,1.2,trim,d*7,5,-4);wing.rotation.z=d*.48;for(let j=0;j<2;j++){const feather=cn(sig,1.3,7,bright,d*(8+j*2),-1-j*3,-4,5);feather.rotation.z=d*-.45}}}
+ else if(["PIXEL","NOVA"].includes(ch.n)){for(const d of [-1,1]){const pod=cy(sig,1.8,2.5,7,trim,d*7,5,-4,6);pod.rotation.z=d*.35;sp(sig,1.5,bright,d*7,1,-4)}}
+ else if(["ONYX","SHADE"].includes(ch.n)){for(const d of [-1,1]){const spike=cn(sig,1.7,10,trim,d*6,9,-3,5);spike.rotation.z=d*.45}}
+ else if(["KAI","RENN"].includes(ch.n)){const scarf=bx(sig,7,1.5,1.2,trim,0,8,-5);scarf.rotation.z=.25}
  const arc=new THREE.Mesh(new THREE.TorusGeometry(5.8,.22,5,24,Math.PI*1.25),new THREE.MeshBasicMaterial({color:ch.a,transparent:true,opacity:.72,depthWrite:false}));
  arc.position.set(0,-5.8,.3);arc.rotation.z=-.55;arc.visible=false;P.arc=arc;P.dR.add(arc);
  G.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const k=.92;G.scale.set(k*ch.sz[0],k*ch.sz[1],k*ch.sz[0]);f.bs=[k*ch.sz[0],k*ch.sz[1]];f.G=G;f.P=P;f.ry=f.dir;S.add(G);
@@ -564,6 +593,11 @@ function pose(f,tm){
  P.hd.rotation.set(air?-.12:Math.sin(tm*.035)*.035,Math.sin(tm*.04)*.11,0);
  if(P.cape){P.cape.rotation.x=.08+Math.sin(tm*.12)*.13+Math.min(0,f.vy||0)*.025;P.cape.rotation.z=Math.sin(tm*.08)*.08-(f.vx||0)*.025}
  if(P.back){P.back.rotation.x=Math.sin(tm*.09)*.035+(air?-.12:0)}
+ if(P.sig){P.sig.rotation.y=Math.sin(tm*.045)*.09;P.sig.rotation.x=Math.sin(tm*.06)*.035+(air?-.12:0)}
+ if(["SHADE","ONYX","GLITCH"].includes(f.ch.n)){P.B.rotation.z+=Math.sin(tm*.16)*.035;P.hd.rotation.y+=Math.sin(tm*.09)*.08}
+ if(["BRUNO","TERRA","BRICK"].includes(f.ch.n)){P.B.position.y-=.35;P.B.rotation.x+=.045;P.sL.rotation.x-=.08;P.sR.rotation.x-=.08}
+ if(["ARIA","RENN","NOVA","PIXEL"].includes(f.ch.n)){P.sL.rotation.x-=.12;P.sR.rotation.x-=.08;P.hd.rotation.x+=Math.sin(tm*.05)*.025}
+ if(["VOLT","EMBER","FROST","RIPTIDE","MIRA"].includes(f.ch.n)){P.B.rotation.z+=Math.sin(tm*.11)*.045;P.sR.rotation.x-=.06}
  if(f.shield){P.B.rotation.x=-.18;P.B.position.y-=.6;P.sL.rotation.x=-1.45;P.sR.rotation.x=-1.45;P.sL.rotation.z=.45;P.sR.rotation.z=-.45;P.kL.rotation.x=.25;P.kR.rotation.x=.25}
  if(f.dodge>0){const q=f.dodge/9;P.B.rotation.z=-f.dir*.55*q;P.B.rotation.x=.25;P.hL.rotation.x=-1.2;P.hR.rotation.x=1.1;P.kL.rotation.x=.7;P.kR.rotation.x=-.5}
  if(f.stun>0){const recoil=Math.min(1,f.stun/18);P.B.rotation.x=-.55*recoil;P.B.rotation.z=-f.dir*.32*recoil;P.sL.rotation.x=P.sR.rotation.x=-2.15;P.sL.rotation.z=.3;P.sR.rotation.z=-.3;P.eL.rotation.x=P.eR.rotation.x=.15;P.hd.rotation.x=-.42}
