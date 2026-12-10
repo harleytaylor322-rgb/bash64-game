@@ -321,7 +321,7 @@ function spark(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v
 function doAtk(f,c){
  if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');
  const moving=!f.ai&&Math.abs(f.vx)>1.15&&(c.l||c.r),air=!f.ground;
- const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab',m=air&&f.ch.airMv?f.ch.airMv[k]:f.ch.mv[k];
+ const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab',m=air&&f.ch.airMv&&f.ch.airMv[k]?f.ch.airMv[k]:f.ch.mv[k];
 
  f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1),kb:m[1],w:m[2],h:m[3],ox:m[4],oy:m[5],dur:m[6],a0:m[7],a1:m[8],ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[]};
  if(k==='dash')spark(f.x+f.dir*7,f.y-8,f.ch.a,5);else if(k==='up')spark(f.x,f.y-15,f.ch.a,4);else spark(f.x+f.dir*6,f.y-9,f.ch.a,3);
