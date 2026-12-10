@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>Bash 64</title>
 <meta name="claude:search" content="A playable 3D platform brawler in the style of a 64-bit-era fighting game. Pick one of six armed human fighters (swordsman, cannon soldier, gunslinger, hammer brute, archer, ninja) from a character select screen, each with unique attacks and special moves, and battle three CPU opponents by knocking them off a floating stage. Smooth shaded 3D graphics with real-time shadows, hit-stop and a Smash-style damage HUD; keyboard controls.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d1a"><meta name="description" content="BASH 64 — a free 3D platform brawler with 16 fighters, local multiplayer, CPU battles and online rooms.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#10131f;--fg:#e9ecf5;--mut:#98a0b8}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e9ecf5;--fg:#10131f;--mut:#4a5168}}
 :root[data-theme="dark"]{--bg:#10131f;--fg:#e9ecf5;--mut:#98a0b8}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#26335e 0%,#090d1a 58%,#05070e 100%);color:var(--fg);font:14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
-.wrap{position:relative;width:min(100%,calc((100vh - 100px)*16/9));aspect-ratio:16/9;border:3px solid #05060a;border-radius:3px;overflow:hidden;background:#090d20;box-shadow:0 0 0 2px #8794ad,0 0 0 5px #111827,0 18px 60px #000c,0 0 32px #1467ff55}
+body{margin:0;min-height:100vh;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(ellipse at 50% 0%,#26335e 0%,#090d1a 58%,#05070e 100%);color:var(--fg);font:14px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.wrap{position:relative;width:min(100%,calc((100vh - 100px)*16/9));aspect-ratio:16/9;touch-action:manipulation;border:3px solid #05060a;border-radius:3px;overflow:hidden;background:#090d20;box-shadow:0 0 0 2px #8794ad,0 0 0 5px #111827,0 18px 60px #000c,0 0 32px #1467ff55}
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;display:block}
 #c3{image-rendering:auto}
 p{margin:0;color:var(--mut);text-align:center;max-width:760px}
@@ -31,13 +31,31 @@ b{color:var(--fg)}
 #scienceSwitch input{width:20px;height:20px;accent-color:#54e39a;cursor:pointer}
 #scienceSwitch small{font-weight:500;color:#aeb8dc}
 @media(max-width:480px){#scienceAnswers{grid-template-columns:1fr}}
+
+#deviceBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(100%,960px);color:#c9d7f2;font:700 11px system-ui,sans-serif}
+#deviceBar button{border:1px solid #65769b;border-radius:8px;padding:8px 12px;background:#17233d;color:#fff;font-weight:800;cursor:pointer}
+#deviceStatus{opacity:.8}
+#touchControls{display:none;position:absolute;inset:0;z-index:12;pointer-events:none}
+.touchCluster{position:absolute;bottom:3%;display:grid;gap:7px;pointer-events:auto}
+#touchMove{left:3%;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,42px)}
+#touchMoves{right:3%;grid-template-columns:repeat(2,52px);grid-template-rows:repeat(2,46px)}
+.touchKey{border:1px solid #d7e5ff88;border-radius:12px;background:#101a32bb;color:#fff;font:900 13px system-ui;box-shadow:0 3px 0 #0008;touch-action:none;backdrop-filter:blur(4px)}
+.touchKey:active,.touchKey.down{background:#d54b39dd;transform:translateY(2px)}
+#touchMove [data-code="KeyW"]{grid-column:2;grid-row:1}
+#touchMove [data-code="KeyA"]{grid-column:1;grid-row:2}
+#touchMove [data-code="KeyS"]{grid-column:2;grid-row:2}
+#touchMove [data-code="KeyD"]{grid-column:3;grid-row:2}
+#fullscreenBtn{position:absolute;right:8px;top:8px;z-index:15;border:1px solid #ffffff66;border-radius:7px;padding:6px 9px;background:#080d1acc;color:#fff;font-weight:900}
+@media(pointer:coarse),(max-width:700px){#touchControls{display:block}.wrap{width:min(100%,calc((100dvh - 165px)*16/9))}body{padding:6px;gap:7px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
 <div class="wrap"><canvas id="c3" width="320" height="180"></canvas><canvas id="c" width="1280" height="720"></canvas>
 <div id="onlinePanel" aria-hidden="true"><div id="onlineCard"><h2>ONLINE VS</h2><div id="onlineHome"><div style="font:11px system-ui,sans-serif;color:#b9c9e8;margin:0 auto 12px">ONLINE SERVER CONNECTS AUTOMATICALLY</div><button class="primary" id="hostMatchBtn">HOST MATCH</button><br><input id="roomCodeInput" maxlength="5" placeholder="ROOM CODE" autocomplete="off"><br><button id="joinMatchBtn">JOIN MATCH</button><br><button id="onlineBackBtn">BACK TO MENU</button></div><div id="onlineWaiting" style="display:none"><div style="font-size:14px;color:#b9c9e8">SHARE THIS ROOM CODE</div><div id="roomCodeDisplay" style="font:bold 34px monospace;color:#ffd700;letter-spacing:6px;margin:10px"></div><button id="copyRoomBtn">COPY CODE</button><div id="onlineStatus">Waiting for opponent...</div><div><button id="onlinePrevBtn">◀ FIGHTER</button><button id="onlineNextBtn">FIGHTER ▶</button></div><div><button id="onlineStageBtn">STAGE: BATTLEFIELD</button><button id="onlineStockBtn">STOCKS: 3</button><button class="primary" id="onlineStartBtn">START MATCH</button></div><button id="cancelOnlineBtn">CANCEL</button></div></div></div>
-<div id="scienceOverlay" aria-hidden="true"><section id="scienceCard" role="dialog" aria-modal="true" aria-labelledby="scienceQuestion"><div id="scienceEyebrow">BASH 64 · SCIENCE BREAK</div><div id="scienceQuestion"></div><div id="scienceAnswers"></div><div id="scienceFeedback" aria-live="polite"></div><button id="scienceContinue" type="button">CONTINUE FIGHT</button></section></div></div>
-<label id="scienceSwitch"><input id="scienceToggle" type="checkbox"> Science Mode <small id="scienceToggleStatus">OFF</small></label>
+<button id="fullscreenBtn" type="button" aria-label="Toggle fullscreen">⛶ FULL</button><div id="touchControls" aria-label="Touch game controls"><div class="touchCluster" id="touchMove"><button class="touchKey" data-code="KeyW">JUMP</button><button class="touchKey" data-code="KeyA">◀</button><button class="touchKey" data-code="KeyS">▼</button><button class="touchKey" data-code="KeyD">▶</button></div><div class="touchCluster" id="touchMoves"><button class="touchKey" data-code="KeyK">SPECIAL</button><button class="touchKey" data-code="KeyJ">ATTACK</button><button class="touchKey" data-code="KeyL">SHIELD</button><button class="touchKey" data-code="Space">JUMP</button></div></div><div id="scienceOverlay" aria-hidden="true"><section id="scienceCard" role="dialog" aria-modal="true" aria-labelledby="scienceQuestion"><div id="scienceEyebrow">BASH 64 · SCIENCE BREAK</div><div id="scienceQuestion"></div><div id="scienceAnswers"></div><div id="scienceFeedback" aria-live="polite"></div><button id="scienceContinue" type="button">CONTINUE FIGHT</button></section></div></div>
+<div id="deviceBar"><button id="qualityBtn" type="button">GRAPHICS: AUTO</button><button id="fullscreenBarBtn" type="button">FULLSCREEN</button><span id="deviceStatus">Chromebook-friendly settings enabled</span></div><label id="scienceSwitch"><input id="scienceToggle" type="checkbox"> Science Mode <small id="scienceToggleStatus">OFF</small></label>
 <p><b>Move</b> A/D/←/→ · <b>Jump</b> W/↑/Space (x2) · <b>Drop</b> S/↓ · <b>Attack</b> J/Z (tap, or with ←→ ↑ ↓) · <b>Special</b> K/X (tap, or with ←→ ↑ ↓) · <b>Shield</b> hold L · tap L to parry · direction+L dodge · <b>Pause</b> Esc · <b>Mute</b> M · Gamepads work too (A jump, X attack, B special, bumpers shield, Start pause). Every fighter has a different special for each direction — check the list on the select screen.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s)})()"></script>
@@ -485,7 +503,9 @@ function build(f,S,keep){const ch=f.ch,G=new THREE.Group(),P={};
  const mk=new THREE.Mesh(new THREE.ConeGeometry(3,5,4),new THREE.MeshBasicMaterial({color:PORT[f.s]}));mk.rotation.x=Math.PI;mk.position.y=38;G.add(mk);
  const sh=new THREE.Mesh(new THREE.CircleGeometry(6,10),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.35}));sh.rotation.x=-Math.PI/2;
  S.add(sh);const bub=new THREE.Mesh(new THREE.SphereGeometry(13,16,12),new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.35}));bub.visible=false;S.add(bub);objs.push(G,sh,bub);f.sh=sh;f.bub=bub}
-try{R=new THREE.WebGLRenderer({canvas:c3,antialias:true});R.setPixelRatio(1);R.setSize(1280,720,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const DEVICE_LOW=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);let qualityMode="auto";
+function applyQuality(){const low=qualityMode==="low"||(qualityMode==="auto"&&DEVICE_LOW);if(R){R.shadowMap.enabled=!low;R.shadowMap.type=THREE.PCFShadowMap;R.setPixelRatio(1);}const q=document.getElementById("qualityBtn");if(q)q.textContent="GRAPHICS: "+qualityMode.toUpperCase();const st=document.getElementById("deviceStatus");if(st)st.textContent=low?"Performance mode · reduced shadows":"Balanced mode · smooth 3D";}
+try{R=new THREE.WebGLRenderer({canvas:c3,antialias:!DEVICE_LOW,powerPreference:"low-power",alpha:false});R.setPixelRatio(1);R.setSize(320,180,false);R.shadowMap.enabled=!DEVICE_LOW;R.shadowMap.type=THREE.PCFShadowMap;
  sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,W/H,1,1500);lights(sc);
  const bk=document.createElement('canvas');bk.width=W;bk.height=H;bg(bk.getContext('2d'));
  const bt=new THREE.CanvasTexture(bk);bt.magFilter=bt.minFilter=THREE.NearestFilter;
@@ -810,6 +830,21 @@ function frame(n){try{pollPad()}catch(e){GP.off=1}acc+=Math.min(100,n-last);last
  while(acc>=1000/60){acc-=1000/60;t++;if(NET.cli&&state==='play'){NET.sendInput();NET.lerp()}else if(state==='play'){step();if(NET.host)NET.sendSnap()}else if(NET.host&&state==='over'){NET.sendSnap()}else for(const k in press)press[k]=0}
  music();g.setTransform(4,0,0,4,0,0);g.clearRect(0,0,W,H);
  if(!R)txt('WEBGL IS NEEDED TO PLAY',160,90,'#fff',10);else{view3d();ui();if(fade>0){g.fillStyle='rgba(0,0,0,'+fade+')';g.fillRect(0,0,W,H);fade=Math.max(0,fade-.04)}}
+ requestAnimationFrame(frame)}
+// Chromebook-friendly input, fullscreen and adaptive rendering.
+function toggleFullscreen(){const target=document.querySelector(".wrap");if(!document.fullscreenElement){if(target.requestFullscreen)target.requestFullscreen().catch(()=>{});}else if(document.exitFullscreen)document.exitFullscreen();}
+document.getElementById("fullscreenBtn").addEventListener("click",toggleFullscreen);
+document.getElementById("fullscreenBarBtn").addEventListener("click",toggleFullscreen);
+document.getElementById("qualityBtn").addEventListener("click",()=>{qualityMode=qualityMode==="auto"?"low":qualityMode==="low"?"high":"auto";applyQuality();});
+applyQuality();
+document.querySelectorAll(".touchKey").forEach(btn=>{const code=btn.dataset.code;const down=e=>{e.preventDefault();if(!keys[code]){keys[code]=1;press[code]=1;}btn.classList.add("down");try{btn.setPointerCapture(e.pointerId)}catch(_){}};const up=e=>{e.preventDefault();keys[code]=0;btn.classList.remove("down");};btn.addEventListener("pointerdown",down);btn.addEventListener("pointerup",up);btn.addEventListener("pointercancel",up);btn.addEventListener("lostpointercapture",up);});
+let fpsFrames=0,fpsStart=performance.now(),shownFps=60;
+function frame(n){try{pollPad()}catch(e){GP.off=1}acc+=Math.min(100,n-last);last=n;
+ while(acc>=1000/60){acc-=1000/60;t++;if(document.hidden){clearKeys();continue;}if(NET.cli&&state==="play"){NET.sendInput();NET.lerp()}else if(state==="play"){step();if(NET.host)NET.sendSnap()}else if(NET.host&&state==="over"){NET.sendSnap()}else for(const k in press)press[k]=0}
+ if(document.hidden){requestAnimationFrame(frame);return;}
+ fpsFrames++;if(n-fpsStart>=1000){shownFps=fpsFrames;fpsFrames=0;fpsStart=n;const st=document.getElementById("deviceStatus");if(st)st.textContent=(qualityMode==="low"?"Performance":"Graphics")+" · "+shownFps+" FPS";}
+ music();g.setTransform(4,0,0,4,0,0);g.clearRect(0,0,W,H);
+ if(!R)txt("WEBGL IS NEEDED TO PLAY",160,90,"#fff",10);else{view3d();ui();if(fade>0){g.fillStyle="rgba(0,0,0,"+fade+")";g.fillRect(0,0,W,H);fade=Math.max(0,fade-.04)}}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script>
