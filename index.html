@@ -345,7 +345,6 @@ function doAtk(f,c){
  const start=Math.max(1,Math.round(frames.start*archetype.speed));
  const end=Math.max(start+1,Math.round(frames.end*archetype.speed));
  f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1)*archetype.damage,kb:m[1]*archetype.kb,w:m[2],h:m[3],ox:m[4],oy:m[5],dur:total,a0:start,a1:end,ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[],moveKey,archetype};
- f.endlag=Math.max(f.endlag||0,Math.round((total-end)*archetype.recovery*.35));
  if(k==='dash')spark(f.x+f.dir*7,f.y-8,f.ch.a,5);else if(k==='up')spark(f.x,f.y-15,f.ch.a,4);else spark(f.x+f.dir*6,f.y-9,f.ch.a,3);
 }
 function doSp(f,c){if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const sl=c.u?'u':c.d?'d':(c.l||c.r)?'s':'n',s=f.ch.sp[sl];
