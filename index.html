@@ -398,35 +398,35 @@ function step(){
    if(c.u||c.jump||c.d||(s<0?c.l:c.r)||f.hang<=0){f.gc=30;
     if(c.u){f.x=f.hx-s*9;f.y=120;f.ground=true;f.vy=0;f.jumps=2}else if(c.jump){f.vy=-f.ch.jmp;f.vx=-s*1.4;f.jumps=1}
     f.hang=0}continue}
-  if(f.stun>0){const di=(c.r?1:0)-(c.l?1:0),diY=(c.u?1:0)-(c.d?1:0);/* Directional influence: steer away from the blast and shape launch angle. */if(di)f.vx+=di*.19;if(diY)f.vy-=diY*.13;f.vx=Math.max(-9.5,Math.min(9.5,f.vx));f.vy=Math.max(-9.5,Math.min(9.5,f.vy));/* A timed shield press near the floor converts a hard landing into a tech. */if(c.sh&&f.techCd<=0&&f.vy>1.8&&f.y>90){f.vy=-2.1;f.vx*=.62;f.stun=Math.max(0,f.stun-20);f.inv=Math.max(f.inv,12);f.techCd=42;f.endlag=7;spark(f.x,f.y,'#9eeaff',10);sfx('shield')}f.stun--;if(f.stun===0)f.gr=12}if(f.gr>0)f.gr--;if(f.inv>0)f.inv--;if(f.cd>0)f.cd--;
+  if(f.stun>0){const di=(c.r?1:0)-(c.l?1:0),diY=(c.u?1:0)-(c.d?1:0);/* Directional influence: steer away from the blast and shape launch angle. */if(di)f.vx+=di*.24;if(diY)f.vy-=diY*.17;f.vx=Math.max(-9.5,Math.min(9.5,f.vx));f.vy=Math.max(-9.5,Math.min(9.5,f.vy));/* A timed shield press near the floor converts a hard landing into a tech. */if(c.sh&&f.techCd<=0&&f.vy>1.8&&f.y>90){f.vy=-2.1;f.vx*=.62;f.stun=Math.max(0,f.stun-20);f.inv=Math.max(f.inv,12);f.techCd=42;f.endlag=7;spark(f.x,f.y,'#9eeaff',10);sfx('shield')}f.stun--;if(f.stun===0)f.gr=12}if(f.gr>0)f.gr--;if(f.inv>0)f.inv--;if(f.cd>0)f.cd--;
   if(f.bA>0)f.bA--;if(f.bS>0)f.bS--;if(f.bJ>0)f.bJ--;if((f.endlag||0)>0)f.endlag--;if(c.atk)f.bA=7;if(c.sp)f.bS=7;if(c.jump)f.bJ=7;
   if(f.stun<=0){
    if(!a||!a.lock){
     const ax=(c.r?1:0)-(c.l?1:0);
-    const grounded=f.ground, accel=(grounded?.48:.155)*(f.ch.spd/1.3);
-    // Ground traction preserves a little momentum; reverse input brakes before accelerating back.
+    const grounded=f.ground, speed=f.ch.spd;
     if(ax){
-     if(f.vx*ax<-.15)f.vx*=grounded?.62:.965;
-     f.vx+=ax*accel;
-     if(!a)f.dir=ax;
-    }else f.vx*=grounded?.82:.993;
-    const topSpeed=f.ch.spd*(grounded?1.72:1.28);
+     if(grounded&&f.vx*ax<-.12){f.vx*=.72;f.skid=6;}
+     else f.skid=Math.max(0,(f.skid||0)-1);
+     f.vx+=ax*(grounded ? .34 : .105)*(speed/1.3);
+     if(!a||!a.lock)f.dir=ax;
+    }else{
+     f.skid=Math.max(0,(f.skid||0)-1);
+     f.vx*=grounded ? .86 : .986;
+    }
+    const topSpeed=speed*(grounded ? 1.62 : 1.08);
     f.vx=Math.max(-topSpeed,Math.min(topSpeed,f.vx));
     if(f.bJ>0&&(f.jumps>0||f.coyote>0)){
-     f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0?1.04:.96);
+     f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0 ? 1.08 : .98);
      if(f.coyote>0&&f.jumps===0)f.jumps=1;
-     f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;f.jumpHold=10;
+     f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;f.jumpHold=12;
+     f.vx*=grounded ? .94 : 1;
      spark(f.x,f.y,'#fff',5);if(!f.ai)sfx('jump')
     }
-    // Holding jump sustains lift; releasing early creates a deliberate short-hop.
-    if(f.vy<-.8&&c.jumpHeld&&f.jumpHold>0)f.jumpHold--;
-    else if(f.vy<-.8&&!c.jumpHeld&&!f.jumpCut){f.vy*=.72;f.jumpCut=1;f.jumpHold=0;}
+    if(f.vy<-.8&&c.jumpHeld&&f.jumpHold>0){f.jumpHold--;f.vy-=.025;}
+    else if(f.vy<-.8&&!c.jumpHeld&&!f.jumpCut){f.vy*=.68;f.jumpCut=1;f.jumpHold=0;}
     if(!f.atk&&(f.endlag||0)<=0){if(f.bA>0){f.bA=0;doAtk(f,c)}else if(f.bS>0&&f.cd<=0){f.bS=0;doSp(f,c)}}}}
   const A=f.atk;
-  if(!(A&&A.gv)){const fastFall=c.d&&f.stun<=0&&!A&&!f.ground;
-   const rising=f.vy<0&&c.jumpHeld&&f.jumpHold>0;
-   const gravity=fastFall?.58:(rising?.145:.275),terminal=fastFall?8.8:5.8;
-   f.vy=Math.min(f.vy+gravity,terminal);}
+  if(!(A&&A.gv)){const fastFall=c.d&&f.stun<=0&&!A&&!f.ground&&f.vy>0;const rising=f.vy<0&&c.jumpHeld&&f.jumpHold>0;const gravity=fastFall ? .62 : (rising ? .125 : .245),terminal=fastFall ? 9.2 : 6.5;f.vy=Math.min(f.vy+gravity,terminal);if(f.ground&&Math.abs(f.vx)<.035)f.vx=0;}
   if(A){if(A.mvx!==undefined)f.vx=A.mvx;if(A.mvy!==undefined)f.vy=A.mvy;if(A.inv)f.inv=Math.max(f.inv,2)}
   const py=f.y;f.x+=f.vx;f.y+=f.vy;const was=f.ground;f.ground=false;if(was)f.coyote=5;
   for(const p of PL){if(f.vy>=0&&f.x>p.x-3&&f.x<p.x+p.w+3&&py<=p.y+.5&&f.y>=p.y&&!(c.d&&p.h<10&&f.stun<=0&&!A)){f.y=p.y;f.vy=0;f.ground=true;f.jumps=2;f.ub=0;f.hn=0;f.coyote=0;if(!was&&f.airLandLag>0){f.endlag=Math.max(f.endlag||0,f.airLandLag);f.airLandLag=0;spark(f.x,f.y,'#b9dfff',5)}if(!was&&py<f.y-1.5)spark(f.x,f.y,'#d8d0c0',4);f.sq=8;if(A&&A.k==='slam'&&!was){shake=4;spark(f.x,f.y,'#fff',8)}}}
@@ -617,10 +617,13 @@ try{R=new THREE.WebGLRenderer({canvas:c3,antialias:!DEVICE_LOW,powerPreference:"
 function pose(f,tm){
  const P=f.P,a=f.atk,air=!f.ground,speed=Math.abs(f.vx),moving=speed>.18&&!air;
  const phase=tm*.48*(.75+Math.min(1.4,speed*.2)),run=Math.min(1,speed/2.8),walk=Math.sin(phase),counter=Math.cos(phase);
- const bob=air?0:Math.abs(walk)*.42*run+Math.sin(tm*.075)*.18;
+ const bob=air?0:Math.abs(walk)*.48*run+Math.sin(tm*.075)*.2;
+ const fallLean=air?Math.max(-.22,Math.min(.3,(f.vy||0)*.035)):0;
  // Neutral stance has subtle breathing and weight shifts instead of a frozen T-pose.
  P.B.position.y=11+bob+(air?-.35:0);
- P.B.rotation.set(air?-.12:0,Math.sin(tm*.025)*.035, moving?-.06*f.vx:Math.sin(tm*.045)*.025);
+ P.B.rotation.set(air?-.16+fallLean:0,Math.sin(tm*.025)*.035,moving?-.075*f.vx:Math.sin(tm*.045)*.025);
+ if(moving&&!air&&run>.72){P.B.rotation.x+=Math.sin(phase*2)*.035;P.hd.rotation.z=Math.sin(phase)*.035;}
+ if(air){P.hL.rotation.x+=Math.max(-.5,Math.min(.5,(f.vy||0)*.07));P.hR.rotation.x-=Math.max(-.35,Math.min(.35,(f.vy||0)*.045));}
  P.hL.rotation.x=air?-.8:walk*.82*run-.04;
  P.hR.rotation.x=air?.45:-walk*.82*run-.04;
  P.kL.rotation.x=air?1.05:Math.max(0,-walk)*1.15*run;
@@ -676,8 +679,7 @@ function render3d(){let sx=0,n=0,sY=0,mnX=1e9,mxX=-1e9;
   const fl=f.stun>0&&(t>>1)%2;f.mc.color.set(fl?'#ffffff':f.ch.c);f.md.color.set(fl?'#ffffff':f.ch.d);
   let sy=null;for(const q of PL)if(f.x>q.x-3&&f.x<q.x+q.w+3&&q.y>=f.y-1&&(sy===null||q.y<sy))sy=q.y;
   f.sh.visible=vis&&sy!==null;if(sy!==null){f.sh.position.set(f.x-160,100-sy+.3,f.z);const k=Math.max(.3,1-(sy-f.y)/150);f.sh.scale.set(k,k,k)}}
- const mn=n?mnX:0;camX+=((n?sx/n:0)*.25-camX)*.08;camZ+=(Math.max(205,Math.min(330,((n?mxX-mnX:0)+100)/1.2))-camZ)*.04;camY+=((n?sY/n:0)*.12-camY)*.05;if(state==='over'){shake*=.9;endFx()}
- cam.position.set(camX+(Math.random()-.5)*shake,38+camY+(Math.random()-.5)*shake,camZ);cam.lookAt(camX*.6,8+camY*.5,0);R.render(sc,cam)}
+ const spread=n?mxX-mnX:0,center=n?(mnX+mxX)*.5:0;camX+=(center*.24-camX)*.105;const targetZoom=Math.max(195,Math.min(365,205+spread*.48));camZ+=(targetZoom-camZ)*.055;camY+=((n?sY/n:0)*.12-camY)*.065;if(state==='over'){shake*=.9;endFx()}cam.position.set(camX+(Math.random()-.5)*shake,38+camY+(Math.random()-.5)*shake,camZ);cam.lookAt(camX*.72,8+camY*.48,0);R.render(sc,cam)}
 function proj(x,y){const v=new THREE.Vector3(x-160,100-y,0).project(cam);return[(v.x+1)*W/2,(1-v.y)*H/2]}
 function view3d(){CL.forEach(c=>{c.position.x+=c.userData.v;if(c.position.x>420)c.position.x=-420});
  if(state==='select'){sc2.children.forEach(o=>{if(o.userData.i!==undefined){o.rotation.x=t*.01*(1+o.userData.i%3);o.rotation.y=t*.013}});
@@ -714,6 +716,7 @@ function hud2(){fs.forEach((f,i)=>{const x=40+i*80,pc=PORT[f.s];
  g.fillStyle='rgba(8,10,25,.8)';g.fillRect(x-36,140,72,38);g.fillStyle=pc;g.fillRect(x-36,140,72,3);g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(x-35.5,140.5,71,37);
  icon(f.ch,x-24,158);txt(tag(f)+f.ch.n,x+8,151,'#fff',6);
  g.save();g.translate((f.dmg>0?Math.sin(t*.8+i)*Math.min(1.8,f.dmg/90):0),0);txt(Math.floor(f.dmg)+'%',x+14,168,tier(f.dmg),13);g.restore();
+ g.fillStyle='#050914';g.fillRect(x+20,172,18,3);g.fillStyle=(f.shE||100)<25?'#ff554e':'#65d8ff';g.fillRect(x+20,172,18*Math.max(0,Math.min(1,(f.shE===undefined?100:f.shE)/100)),3);
  for(let k=0;k<f.st;k++){g.fillStyle=pc;g.beginPath();g.arc(x-30+k*8,173.5,2.5,0,7);g.fill()}})}
 function metalBar(x,y,w,h,active=false,label=''){
  g.save();g.beginPath();g.moveTo(x+7,y);g.lineTo(x+w,y);g.lineTo(x+w-7,y+h);g.lineTo(x,y+h);g.closePath();
