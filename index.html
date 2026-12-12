@@ -261,7 +261,14 @@ function ctrl(f){if(f.rem)return f.rem;
  f.aiSpCd=Math.max(0,(f.aiSpCd||0)-1);
  f.aiJumpCd=Math.max(0,(f.aiJumpCd||0)-1);
  if(f.hang){if(f.hang<190)c.u=1;return c}
- if(f.stun>0)return c;
+ if(f.stun>0){
+  // CPU fighters use directional influence too: steer back toward center
+  // and avoid holding a launch angle that sends them straight off-screen.
+  const mid=stage.x+stage.w/2;
+  c[mid>f.x?'r':'l']=1;
+  if(f.vy<-.8&&f.y<34)c.d=1;
+  return c;
+ }
 
  // Recover toward the main platform whenever the CPU is falling or has drifted off it.
  const safeLeft=stage.x+18,safeRight=stage.x+stage.w-18,center=stage.x+stage.w/2;
@@ -291,10 +298,13 @@ function ctrl(f){if(f.rem)return f.rem;
  }
  if(f.aiSh>0){f.aiSh--;c.sh=1;return c}
 
- // Close distance without endlessly walking through the opponent.
- const ideal=25;
- if(dist>ideal+5)c[dir>0?'r':'l']=1;
- else if(dist<ideal-9)c[dir>0?'l':'r']=1;
+ // Each CPU archetype keeps a different fighting distance instead of
+ // blindly running into the opponent: fast fighters rush, heavies brawl,
+ // and long-range fighters hold enough space to use their projectiles.
+ const archetype=combatArchetype(f.ch);
+ const ideal=archetype==='poke'?48:archetype==='heavy'?21:29;
+ if(dist>ideal+7)c[dir>0?'r':'l']=1;
+ else if(dist<ideal-10)c[dir>0?'l':'r']=1;
 
  // Jump when the opponent is above, or occasionally to vary the approach.
  if(f.ground&&f.aiJumpCd<=0&&((dy<-20&&dist<85)||(dist<65&&Math.random()<[.008,.018,.035][L-1]))){
@@ -303,8 +313,8 @@ function ctrl(f){if(f.rem)return f.rem;
 
  // Attacks have real cooldowns and generous hit-confirm spacing.
  if(!f.atk&&(f.endlag||0)<=0){
-  const close=dist<48&&vertical<36;
-  const medium=dist>=48&&dist<125&&vertical<30;
+  const close=dist<(archetype==='poke'?66:50)&&vertical<38;
+  const medium=dist>=(archetype==='poke'?66:50)&&dist<155&&vertical<34;
   const hard=L===3,normal=L===2;
   if(close&&f.aiAtkCd<=0){
    c.atk=1;c.l=c.r=0;f.aiAtkCd=hard?17:normal?27:39;
@@ -641,6 +651,7 @@ function pose(f,tm){
  if(["VOLT","EMBER","FROST","RIPTIDE","MIRA"].includes(f.ch.n)){P.B.rotation.z+=Math.sin(tm*.11)*.045;P.sR.rotation.x-=.06}
  if(f.shield){P.B.rotation.x=-.18;P.B.position.y-=.6;P.sL.rotation.x=-1.45;P.sR.rotation.x=-1.45;P.sL.rotation.z=.45;P.sR.rotation.z=-.45;P.kL.rotation.x=.25;P.kR.rotation.x=.25}
  if(f.dodge>0){const q=f.dodge/9;P.B.rotation.z=-f.dir*.55*q;P.B.rotation.x=.25;P.hL.rotation.x=-1.2;P.hR.rotation.x=1.1;P.kL.rotation.x=.7;P.kR.rotation.x=-.5}
+ if((f.skid||0)>0&&!air){P.B.rotation.z+=-f.dir*.12;P.hL.rotation.x=-.2;P.hR.rotation.x=.35;}
  if(f.stun>0){const recoil=Math.min(1,f.stun/18);P.B.rotation.x=-.55*recoil;P.B.rotation.z=-f.dir*.32*recoil;P.sL.rotation.x=P.sR.rotation.x=-2.15;P.sL.rotation.z=.3;P.sR.rotation.z=-.3;P.eL.rotation.x=P.eR.rotation.x=.15;P.hd.rotation.x=-.42}
  if(a){
   const q=Math.max(0,Math.min(1,a.t/Math.max(1,a.dur))),wind=q<.28,active=q>=.28&&q<.68,recover=q>=.68;
