@@ -239,7 +239,7 @@ cv.addEventListener('pointerdown',e=>{au();const q=pos(e);
  else if(state==='select'){const ix=cardAt(q[0],q[1]);if(ix>=0&&e.button===2&&(gameMode==='cpu'||gameMode==='2p')){if(gameMode==='cpu')cpuSel=ix;else p2Sel=ix;return}hand.x=q[0];hand.y=q[1];if(ix>=0){sel=ix;tok=ix}else if(q[1]>165&&q[0]>265)go('rules');else if(q[1]>165&&q[0]>165){RULES.st=Math.max(1,Math.min(5,RULES.st+(q[0]<205?-1:1)));sfx('jump')}else if(q[1]>115)go('stage')}else if(state==='stage'){stagePick=q[0]<160?0:1;start(sel)}});
 function start(i){lastCi=i;if(stagePick===1){PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=400;PL[2].x=400;if(stageMeshes[1])stageMeshes[1].visible=false;if(stageMeshes[2])stageMeshes[2].visible=false}else{PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=92;PL[1].y=86;PL[2].x=178;PL[2].y=86;if(stageMeshes[1])stageMeshes[1].visible=true;if(stageMeshes[2])stageMeshes[2].visible=true}kos.length=0;const cpuChoice=cpuSel===i?(i+1)%CH.length:cpuSel;const others=gameMode==='2p'?[p2Sel]:[cpuChoice,...Array.from({length:CH.length},(_,k)=>k).filter(k=>k!==i&&k!==cpuChoice).sort(()=>Math.random()-.5)].slice(0,RULES.cpu),xs=[95,135,185,225];
  objs.forEach(o=>sc.remove(o));objs=[];pj.forEach(p=>sc.remove(p.m));pj=[];
- fs=[i,...others].map((ci,s)=>({s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
+ fs=[i,...others].map((ci,s)=>({s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,jumpHold:0,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;fs.forEach(f=>build(f,sc))}
 const box=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const hurtbox=o=>{const a=o.ch.sz[0],b=o.ch.sz[1];return{x:o.x-6*a,y:o.y-20*b,w:12*a,h:20*b}};
@@ -403,16 +403,30 @@ function step(){
   if(f.stun<=0){
    if(!a||!a.lock){
     const ax=(c.r?1:0)-(c.l?1:0);
-    const grounded=f.ground, accel=(grounded?.39:.19)*(f.ch.spd/1.3);
-    if(ax){if(f.vx*ax<-.15)f.vx*=grounded?.72:.94;f.vx+=ax*accel;if(!a)f.dir=ax;}
-    else f.vx*=grounded?.76:.985;
-    const topSpeed=f.ch.spd*(grounded?1.62:1.34);f.vx=Math.max(-topSpeed,Math.min(topSpeed,f.vx));
-    if(f.bJ>0&&(f.jumps>0||f.coyote>0)){f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0?1:.92);if(f.coyote>0&&f.jumps===0)f.jumps=1;f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;spark(f.x,f.y,'#fff',5);if(!f.ai)sfx('jump')}
-    // Releasing jump early cuts upward momentum for a short hop; holding gives a full hop.
-    if(f.vy<-.8&&!c.jumpHeld&&!f.jumpCut){f.vy*=.58;f.jumpCut=1;}
+    const grounded=f.ground, accel=(grounded?.48:.155)*(f.ch.spd/1.3);
+    // Ground traction preserves a little momentum; reverse input brakes before accelerating back.
+    if(ax){
+     if(f.vx*ax<-.15)f.vx*=grounded?.62:.965;
+     f.vx+=ax*accel;
+     if(!a)f.dir=ax;
+    }else f.vx*=grounded?.82:.993;
+    const topSpeed=f.ch.spd*(grounded?1.72:1.28);
+    f.vx=Math.max(-topSpeed,Math.min(topSpeed,f.vx));
+    if(f.bJ>0&&(f.jumps>0||f.coyote>0)){
+     f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0?1.04:.96);
+     if(f.coyote>0&&f.jumps===0)f.jumps=1;
+     f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;f.jumpHold=10;
+     spark(f.x,f.y,'#fff',5);if(!f.ai)sfx('jump')
+    }
+    // Holding jump sustains lift; releasing early creates a deliberate short-hop.
+    if(f.vy<-.8&&c.jumpHeld&&f.jumpHold>0)f.jumpHold--;
+    else if(f.vy<-.8&&!c.jumpHeld&&!f.jumpCut){f.vy*=.72;f.jumpCut=1;f.jumpHold=0;}
     if(!f.atk&&(f.endlag||0)<=0){if(f.bA>0){f.bA=0;doAtk(f,c)}else if(f.bS>0&&f.cd<=0){f.bS=0;doSp(f,c)}}}}
   const A=f.atk;
-  if(!(A&&A.gv)){const fastFall=c.d&&f.stun<=0&&!A&&!f.ground;const gravity=fastFall?.52:.235;const terminal=fastFall?8.2:5.2;f.vy=Math.min(f.vy+gravity,terminal);}
+  if(!(A&&A.gv)){const fastFall=c.d&&f.stun<=0&&!A&&!f.ground;
+   const rising=f.vy<0&&c.jumpHeld&&f.jumpHold>0;
+   const gravity=fastFall?.58:(rising?.145:.275),terminal=fastFall?8.8:5.8;
+   f.vy=Math.min(f.vy+gravity,terminal);}
   if(A){if(A.mvx!==undefined)f.vx=A.mvx;if(A.mvy!==undefined)f.vy=A.mvy;if(A.inv)f.inv=Math.max(f.inv,2)}
   const py=f.y;f.x+=f.vx;f.y+=f.vy;const was=f.ground;f.ground=false;if(was)f.coyote=5;
   for(const p of PL){if(f.vy>=0&&f.x>p.x-3&&f.x<p.x+p.w+3&&py<=p.y+.5&&f.y>=p.y&&!(c.d&&p.h<10&&f.stun<=0&&!A)){f.y=p.y;f.vy=0;f.ground=true;f.jumps=2;f.ub=0;f.hn=0;f.coyote=0;if(!was&&f.airLandLag>0){f.endlag=Math.max(f.endlag||0,f.airLandLag);f.airLandLag=0;spark(f.x,f.y,'#b9dfff',5)}if(!was&&py<f.y-1.5)spark(f.x,f.y,'#d8d0c0',4);f.sq=8;if(A&&A.k==='slam'&&!was){shake=4;spark(f.x,f.y,'#fff',8)}}}
