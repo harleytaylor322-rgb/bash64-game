@@ -240,11 +240,11 @@ cv.addEventListener('pointerdown',e=>{au();const q=pos(e);
  else if(state==='select'){const ix=cardAt(q[0],q[1]);if(ix>=0&&e.button===2&&(gameMode==='cpu'||gameMode==='2p')){if(gameMode==='cpu')cpuSel=ix;else p2Sel=ix;return}hand.x=q[0];hand.y=q[1];if(ix>=0){sel=ix;tok=ix}else if(q[1]>165&&q[0]>265)go('rules');else if(q[1]>165&&q[0]>165){RULES.st=Math.max(1,Math.min(5,RULES.st+(q[0]<205?-1:1)));sfx('jump')}else if(q[1]>115)go('stage')}else if(state==='stage'){const col=Math.max(0,Math.min(2,Math.floor(q[0]/106.7))),row=Math.max(0,Math.min(1,Math.floor((q[1]-31)/69)));stagePick=Math.max(0,Math.min(STAGES.length-1,row*3+col));start(sel)}});
 function start(i){lastCi=i;applyStage(stagePick);kos.length=0;const cpuChoice=cpuSel===i?(i+1)%CH.length:cpuSel;const others=gameMode==='2p'?[p2Sel]:[cpuChoice,...Array.from({length:CH.length},(_,k)=>k).filter(k=>k!==i&&k!==cpuChoice).sort(()=>Math.random()-.5)].slice(0,RULES.cpu),xs=[95,135,185,225];
  objs.forEach(o=>sc.remove(o));objs=[];pj.forEach(p=>sc.remove(p.m));pj=[];
- fs=[i,...others].map((ci,s)=>({s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,jumpHold:0,x:xs[s],y:40,z:0,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
+ fs=[i,...others].map((ci,s)=>{const profile=CH[ci].wt>=115||CH[ci].spd<=1.12?'heavy':'light';const f={id:String(ci),s,ch:CH[ci],profile,moves:JSON.parse(JSON.stringify(FIGHTERS[profile].moves)),move:null,frame:0,hitTargets:new Set(),weight:CH[ci].wt||FIGHTERS[profile].weight,moveSpeed:CH[ci].spd||FIGHTERS[profile].moveSpeed,jumpSpeed:CH[ci].jmp||FIGHTERS[profile].jumpSpeed,color:CH[ci].c||FIGHTERS[profile].color,ai:gameMode==='2p'?false:s>0,s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,jumpHold:0,x:xs[s],y:40,z:0,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100};Object.defineProperty(f,'facing',{get(){return this.dir},set(v){this.dir=v},configurable:true});return f});
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;fs.forEach(f=>build(f,sc))}
 const box=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const hurtbox=o=>{const a=o.ch.sz[0],b=o.ch.sz[1];return{x:o.x-6*a,y:o.y-20*b,w:12*a,h:20*b}};
-const hb=(f,a)=>({x:f.dir>0?f.x+a.ox:f.x-a.ox-a.w,y:f.y-a.oy-a.h,w:a.w,h:a.h});
+const hb=(f,a)=>a.moveData?getActiveHitbox(f,a.moveData,a.t):({x:f.dir>0?f.x+a.ox:f.x-a.ox-a.w,y:f.y-a.oy-a.h,w:a.w,h:a.h});
 function ctrl(f){if(f.rem)return f.rem;
  if(!f.ai){
   const k=keys,p=press,layout=CONTROL_PRESETS[controlPreset]||CONTROL_PRESETS[0];
@@ -335,6 +335,56 @@ const MOVE_FRAME_DATA={
  utilt:{total:24,start:6,end:11},dair:{total:34,start:12,end:16},
  fair:{total:22,start:7,end:11},dash:{total:24,start:6,end:11}
 };
+
+const FIGHTERS={
+ light:{name:"Light",weight:80,moveSpeed:1.45,jumpSpeed:4.5,color:"#49c8ff",moves:{
+ quick:{startup:8,active:3,endLag:10,damage:2,baseKb:0,kbGrowth:70,angleDeg:35,box:{x:9,y:-9,w:20,h:14}},
+ heavy:{startup:14,active:3,endLag:14,damage:5,baseKb:16,kbGrowth:100,angleDeg:45,box:{x:11,y:-12,w:27,h:18}},
+ launch:{startup:22,active:5,endLag:18,damage:10,baseKb:40,kbGrowth:100,angleDeg:90,box:{x:12,y:-23,w:25,h:29}},
+ recovery:{startup:8,active:3,endLag:12,damage:2,baseKb:0,kbGrowth:70,angleDeg:80,box:{x:7,y:-27,w:19,h:31}}
+ }},
+ heavy:{name:"Heavy",weight:104,moveSpeed:1.05,jumpSpeed:4.2,color:"#ff874b",moves:{
+ quick:{startup:10,active:3,endLag:13,damage:5,baseKb:16,kbGrowth:100,angleDeg:35,box:{x:10,y:-11,w:24,h:17}},
+ heavy:{startup:18,active:4,endLag:19,damage:10,baseKb:40,kbGrowth:100,angleDeg:45,box:{x:14,y:-15,w:34,h:24}},
+ launch:{startup:22,active:5,endLag:22,damage:10,baseKb:40,kbGrowth:100,angleDeg:90,box:{x:14,y:-25,w:31,h:32}},
+ recovery:{startup:12,active:4,endLag:17,damage:5,baseKb:16,kbGrowth:100,angleDeg:85,box:{x:9,y:-31,w:24,h:36}}
+ }}
+};
+function toSimpleMove(row,box2d){
+ if(!row||typeof row!=="object")return null;
+ const es=Object.entries(row).filter(([,v])=>typeof v==="number"&&Number.isFinite(v)),n=k=>k.toLowerCase().replace(/[^a-z0-9]/g,"");
+ const find=ps=>{const e=es.find(([k])=>ps.some(p=>p.test(n(k))));return e?e[1]:undefined};
+ const st=find([/^start$/, /^startup$/, /startframe/, /firstframe/]),en=find([/^end$/, /endframe/, /lastframe/, /activeend/]);
+ const total=find([/totalframes?/, /durationframes?/, /^duration$/]),lag=find([/endlag/, /recoveryframes/, /lagframes/]);
+ const dmg=find([/^damage$/, /hitdamage/, /^dmg$/]),base=find([/^basekb$/, /baseknockback/, /knockbackbase/]);
+ const growth=find([/^kbgrowth$/, /knockbackgrowth/, /^growth$/]),angle=find([/^angle$/, /launchangle/]);
+ if(st===undefined||en===undefined||dmg===undefined)return null;
+ const b=box2d||{x:10,y:-10,w:24,h:18},a=Math.max(1,Math.round(st)),z=Math.max(a,Math.round(en));
+ return {startup:a,active:Math.max(1,z-a+1),endLag:Math.max(0,Math.round(lag!==undefined?lag:(total!==undefined?total-z:10))),damage:dmg,baseKb:Number.isFinite(base)?base:0,kbGrowth:Number.isFinite(growth)?growth:80,angleDeg:Number.isFinite(angle)?(angle===361?45:Math.max(0,Math.min(360,angle))):45,box:{x:Number(b.x),y:Number(b.y),w:Number(b.w),h:Number(b.h)}};
+}
+function validSimpleMove(m){return !!m&&["startup","active","endLag","damage","baseKb","kbGrowth","angleDeg"].every(k=>Number.isFinite(m[k]))&&m.startup>=1&&m.active>=1&&m.endLag>=0&&m.damage>=0&&m.baseKb>=0&&m.kbGrowth>=0&&!!m.box&&["x","y","w","h"].every(k=>Number.isFinite(m.box[k]))&&m.box.w>0&&m.box.h>0}
+function buildMovePackFromRows(rows){
+ if(!Array.isArray(rows))return null;const boxes=[{x:9,y:-9,w:20,h:14},{x:11,y:-12,w:27,h:18},{x:13,y:-22,w:29,h:28},{x:7,y:-27,w:19,h:31}],m=rows.map((r,i)=>toSimpleMove(r,boxes[i%4])).filter(validSimpleMove);
+ if(m.length<4)return null;const a=m.slice().sort((x,y)=>x.damage-y.damage),pick=q=>JSON.parse(JSON.stringify(a[Math.floor((a.length-1)*q)])),rec=m.slice().sort((x,y)=>Math.abs(x.angleDeg-85)-Math.abs(y.angleDeg-85))[0];
+ return {moves:{quick:pick(.2),heavy:pick(.5),launch:pick(.85),recovery:JSON.parse(JSON.stringify(rec))}};
+}
+function applyWeightReference(rows){
+ if(!Array.isArray(rows))return false;const v=[];for(const r of rows)if(r&&typeof r==="object")for(const [k,n] of Object.entries(r)){const key=k.toLowerCase().replace(/[^a-z0-9]/g,"");if((key==="weight"||key==="fighterweight")&&Number.isFinite(n)&&n>=40&&n<=200)v.push(n)}
+ if(v.length<2)return false;v.sort((a,b)=>a-b);const q=p=>v[Math.floor((v.length-1)*p)];FIGHTERS.light.weight=q(.25);FIGHTERS.heavy.weight=q(.75);return true;
+}
+function resetFighterAttack(f){f.move=null;f.frame=0;if(f.hitTargets&&f.hitTargets.clear)f.hitTargets.clear();else f.hitTargets=new Set();f.atk=null;f.endlag=0}
+function replaceAllMovesets(list,pack){
+ if(!Array.isArray(list)||!list.length||!pack)return false;if(Array.isArray(pack))pack=buildMovePackFromRows(pack);else if(Array.isArray(pack.hitboxes))pack=buildMovePackFromRows(pack.hitboxes);if(!pack)return false;const staged=[];
+ if(pack.moves){if(!["quick","heavy","launch","recovery"].every(k=>validSimpleMove(pack.moves[k])))return false;for(const f of list)staged.push({f,m:JSON.parse(JSON.stringify(pack.moves))})}
+ else if(Array.isArray(pack.fighters)){for(const f of list){const e=pack.fighters.find(p=>p&&p.id!==undefined&&String(p.id)===String(f.id));if(!e||!e.moves||!["quick","heavy","launch","recovery"].every(k=>validSimpleMove(e.moves[k])))return false;staged.push({f,m:JSON.parse(JSON.stringify(e.moves))})}}
+ else return false;for(const x of staged){x.f.moves=x.m;resetFighterAttack(x.f)}return true;
+}
+function getActiveHitbox(f,move,frame){if(!move||frame<move.startup||frame>=move.startup+move.active)return null;const b=move.box,face=f.facing===-1?-1:1;return{x:f.x+(face===1?b.x:-b.x-b.w),y:f.y+b.y,w:b.w,h:b.h}}
+function attachMovePackFileInput(provider,parent){
+ const host=parent||document.body,button=document.createElement("button"),input=document.createElement("input");button.type="button";button.textContent="LOAD MOVE JSON";input.type="file";input.accept=".json,application/json";input.hidden=true;button.addEventListener("click",()=>input.click());
+ input.addEventListener("change",async()=>{const file=input.files&&input.files[0];if(!file)return;try{const data=JSON.parse(await file.text()),list=typeof provider==="function"?provider():provider;if(Array.isArray(data)&&applyWeightReference(data))button.textContent="WEIGHTS LOADED";else if(data&&Array.isArray(data.attributes)&&applyWeightReference(data.attributes)){button.textContent=data.hitboxes?(replaceAllMovesets(list,data.hitboxes)?"MOVES LOADED":"INVALID MOVE DATA"):"WEIGHTS LOADED"}else button.textContent=replaceAllMovesets(list,data)?"MOVES LOADED":"INVALID MOVE DATA"}catch(e){button.textContent="JSON LOAD FAILED"}input.value=""});host.append(button,input);return input;
+}
+
 const ARCHETYPE_TUNING={
  fast:{speed:1.06,damage:.94,kb:.96,recovery:.88},
  heavy:{speed:.91,damage:1.12,kb:1.12,recovery:1.14},
@@ -346,16 +396,10 @@ function combatArchetype(ch){
  return 'poke';
 }
 function doAtk(f,c){
- if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');
- const moving=!f.ai&&Math.abs(f.vx)>1.15&&(c.l||c.r),air=!f.ground;
- const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab';
- const moveKey=k==='up'?'utilt':k==='down'?(air?'dair':'ftilt'):k==='side'?(air?'fair':'ftilt'):k==='dash'?'dash':'jab';
- const m=air&&f.ch.airMv&&f.ch.airMv[k]?f.ch.airMv[k]:f.ch.mv[k];
- const archetype=ARCHETYPE_TUNING[combatArchetype(f.ch)],frames=MOVE_FRAME_DATA[moveKey]||MOVE_FRAME_DATA.jab;
- const total=Math.max(7,Math.round(frames.total*archetype.speed));
- const start=Math.max(1,Math.round(frames.start*archetype.speed));
- const end=Math.max(start+1,Math.round(frames.end*archetype.speed));
- f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1)*archetype.damage,kb:m[1]*archetype.kb,w:m[2],h:m[3],ox:m[4],oy:m[5],dur:total,a0:start,a1:end,ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[],moveKey,archetype};
+ if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const moving=!f.ai&&Math.abs(f.vx)>1.15&&(c.l||c.r),air=!f.ground,k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab';
+ const moveKey=k==='up'?'launch':k==='down'?'recovery':(k==='side'||k==='dash')?'heavy':'quick',move=f.moves[moveKey],m=air&&f.ch.airMv&&f.ch.airMv[k]?f.ch.airMv[k]:f.ch.mv[k],archetype=ARCHETYPE_TUNING[combatArchetype(f.ch)];
+ const startup=Math.max(1,Math.round(move.startup*archetype.speed)),active=Math.max(1,Math.round(move.active)),lag=Math.max(4,Math.round(move.endLag*.55*archetype.recovery)),b=move.box;
+ f.move=move;f.frame=0;f.hitTargets.clear();f.atk={k,dmg:(m[0]*.55+move.damage*.45)*(f.scienceDamageBoost||1)*archetype.damage,kb:(m[1]*.55+move.baseKb/10*.45)*archetype.kb,kbg:move.kbGrowth,w:b.w,h:b.h,ox:b.x,oy:-b.y-b.h,dur:startup+active+lag,a0:startup,a1:startup+active-1,ang:move.angleDeg,t:0,hit:[],moveKey,moveData:move,archetype};
  if(k==='dash')spark(f.x+f.dir*7,f.y-8,f.ch.a,5);else if(k==='up')spark(f.x,f.y-15,f.ch.a,4);else spark(f.x+f.dir*6,f.y-9,f.ch.a,3);
 }
 function doSp(f,c){if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const sl=c.u?'u':c.d?'d':(c.l||c.r)?'s':'n',s=f.ch.sp[sl];
@@ -371,12 +415,12 @@ function doSp(f,c){if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const sl=c.u?'u':c
   else if(s.k==='burst'){const w=s.w||40;f.atk={...base,w,h:s.h||24,ox:-w/2,oy:1,a0:3,a1:s.dur-2,ang:55,mvx:0,inv:1,gv:0};shake=3;spark(f.x,f.y-5,f.ch.a,12)}
   else if(s.k==='blink'){f.x+=f.dir*(s.range||28);f.inv=Math.max(f.inv,5);const w=s.w||26;f.atk={...base,w,h:s.h||22,ox:0,oy:0,a0:1,a1:s.dur-2,ang:38,mvx:0,inv:1,gv:0};spark(f.x-f.dir*18,f.y-8,f.ch.a,10);spark(f.x,f.y-8,f.ch.a,8)}
   else f.atk={...base,w:s.w,h:22,ox:-s.w/2,oy:0,a0:4,a1:s.dur-3,ang:50,mvx:0,inv:1,gv:0}}
-function hurt(o,dir,dmg,kb0,ang){
+function hurt(o,dir,dmg,kb0,ang,growth=0){
  o.dmg+=dmg*RULES.rt;
- const percentScale=1+o.dmg*.0125,weightScale=Math.pow(100/Math.max(55,o.ch.wt),.42);
- const kb=Math.min(17,kb0*percentScale*weightScale),r=ang*Math.PI/180;
+ const percentScale=1+o.dmg*.0125,weightScale=Math.pow(100/Math.max(55,o.weight||o.ch.wt),.42);
+ const kb=Math.min(17,(kb0+o.dmg*(growth/1000))*percentScale*weightScale),r=ang*Math.PI/180;
  o.vx=dir*Math.cos(r)*kb;o.vy=-Math.sin(r)*kb;o.stun=Math.floor(kb*5.1+7);
- o.hitlag=Math.min(14,3+Math.floor(kb*.72));o.ground=false;o.atk=null;o.endlag=0;
+ o.hitlag=Math.min(14,3+Math.floor(kb*.72));o.ground=false;resetFighterAttack(o);
  shake=Math.min(7,kb*.62);hs=Math.min(10,2+Math.floor(kb*.8));
  spark(o.x,o.y-10,'#ffe27a',7+Math.floor(kb*2));sfx('hit');o.hang=0;o.jumpCut=1;
 }
@@ -420,14 +464,14 @@ function step(){
   if(f.shield){f.shE-=.45;c.l=c.r=c.jump=c.atk=c.sp=0;f.vx*=.7;if(f.shE<=0){f.shield=0;f.stun=80;f.shE=25;sfx('ko')}}else if(f.shE<100)f.shE+=.25;
   if(f.hang){if(f.cd>0)f.cd--;f.hang--;f.inv=Math.max(f.inv,2);f.vx=f.vy=0;f.x=f.hx;f.y=140;f.atk=null;const s=f.hs;
    if(c.u||c.jump||c.d||(s<0?c.l:c.r)||f.hang<=0){f.gc=30;
-    if(c.u){f.x=f.hx-s*9;f.y=120;f.ground=true;f.vy=0;f.jumps=2}else if(c.jump){f.vy=-f.ch.jmp;f.vx=-s*1.4;f.jumps=1}
+    if(c.u){f.x=f.hx-s*9;f.y=120;f.ground=true;f.vy=0;f.jumps=2}else if(c.jump){f.vy=-(f.jumpSpeed||f.ch.jmp);f.vx=-s*1.4;f.jumps=1}
     f.hang=0}continue}
   if(f.stun>0){const di=(c.r?1:0)-(c.l?1:0),diY=(c.u?1:0)-(c.d?1:0);/* Directional influence: steer away from the blast and shape launch angle. */if(di)f.vx+=di*.24;if(diY)f.vy-=diY*.17;f.vx=Math.max(-9.5,Math.min(9.5,f.vx));f.vy=Math.max(-9.5,Math.min(9.5,f.vy));/* A timed shield press near the floor converts a hard landing into a tech. */if(c.sh&&f.techCd<=0&&f.vy>1.8&&f.y>90){f.vy=-2.1;f.vx*=.62;f.stun=Math.max(0,f.stun-20);f.inv=Math.max(f.inv,12);f.techCd=42;f.endlag=7;spark(f.x,f.y,'#9eeaff',10);sfx('shield')}f.stun--;if(f.stun===0)f.gr=12}if(f.gr>0)f.gr--;if(f.inv>0)f.inv--;if(f.cd>0)f.cd--;
   if(f.bA>0)f.bA--;if(f.bS>0)f.bS--;if(f.bJ>0)f.bJ--;if((f.endlag||0)>0)f.endlag--;if(c.atk)f.bA=7;if(c.sp)f.bS=7;if(c.jump)f.bJ=7;
   if(f.stun<=0){
    if(!a||!a.lock){
     const ax=(c.r?1:0)-(c.l?1:0);
-    const grounded=f.ground, speed=f.ch.spd;
+    const grounded=f.ground, speed=f.moveSpeed||f.ch.spd;
     if(ax){
      if(grounded&&f.vx*ax<-.12){f.vx*=.72;f.skid=6;}
      else f.skid=Math.max(0,(f.skid||0)-1);
@@ -440,7 +484,7 @@ function step(){
     const topSpeed=speed*(grounded ? 1.62 : 1.08);
     f.vx=Math.max(-topSpeed,Math.min(topSpeed,f.vx));
     if(f.bJ>0&&(f.jumps>0||f.coyote>0)){
-     f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0 ? 1.08 : .98);
+     f.bJ=0;f.vy=-(f.jumpSpeed||f.ch.jmp)*(grounded||f.coyote>0 ? 1.08 : .98);
      if(f.coyote>0&&f.jumps===0)f.jumps=1;
      f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;f.jumpHold=12;
      f.vx*=grounded ? .94 : 1;
@@ -456,17 +500,17 @@ function step(){
   for(const p of PL){if(f.vy>=0&&f.x>p.x-3&&f.x<p.x+p.w+3&&py<=p.y+.5&&f.y>=p.y&&!(c.d&&p.h<10&&f.stun<=0&&!A)){f.y=p.y;f.vy=0;f.ground=true;f.jumps=2;f.ub=0;f.hn=0;f.coyote=0;if(!was&&f.airLandLag>0){f.endlag=Math.max(f.endlag||0,f.airLandLag);f.airLandLag=0;spark(f.x,f.y,'#b9dfff',5)}if(!was&&py<f.y-1.5)spark(f.x,f.y,'#d8d0c0',4);f.sq=8;if(A&&A.k==='slam'&&!was){shake=4;spark(f.x,f.y,'#fff',8)}}}
   {const p=PL[0];if(f.x+6>p.x&&f.x-6<p.x+p.w&&f.y>p.y+.5&&f.y-20<p.y+p.h){const l=f.x+6-p.x,r=p.x+p.w-(f.x-6),b=p.y+p.h-(f.y-20);if(b<=l&&b<=r){f.y=p.y+p.h+20;if(f.vy<0)f.vy=0}else if(l<r){f.x=p.x-6;if(f.vx>0)f.vx=0}else{f.x=p.x+p.w+6;if(f.vx<0)f.vx=0}}}
   if(!f.ground&&!f.hang&&!f.gc&&f.vy>0&&!A&&f.stun<=0&&f.y>112&&f.y<152){for(const s of[-1,1]){const e=s<0?60:260;if(s*(f.x-e)>0&&s*(f.x-e)<16&&!fs.some(o=>o!==f&&o.hang&&o.hx===e+s*5)){f.hn=(f.hn||0)+1;f.hang=Math.max(50,200-(f.hn-1)*50);f.hx=e+s*5;f.hs=s;f.dir=-s;f.jumps=2;f.ub=0;f.vx=f.vy=0;spark(f.x,f.y-20,'#fff',4)}}}
-  if(A){A.t++;
+  if(A){A.t++;f.frame=A.t;
    if(A.w&&A.t>=A.a0&&A.t<=A.a1){const bb=hb(f,A);
     /* Meaty attacks clash: equal-priority active strikes cancel instead of trading through each other. */for(const rival of fs){if(rival===f||!rival.atk||!rival.atk.w||rival.st<=0||rival.atk.t<rival.atk.a0||rival.atk.t>rival.atk.a1||A.k==='proj'||rival.atk.k==='proj')continue;const rb=hb(rival,rival.atk);if(box(bb,rb)){A.t=A.dur;rival.atk.t=rival.atk.dur;f.atk=null;rival.atk=null;f.endlag=Math.max(f.endlag||0,9);rival.endlag=Math.max(rival.endlag||0,9);f.vx-=f.dir*.7;rival.vx-=rival.dir*.7;spark((f.x+rival.x)/2,(f.y+rival.y)/2,'#fff2a6',13);shake=2;sfx('shield');break}}
     if(!f.atk)continue;
-    for(const o of fs){if(o===f||o.st<=0||o.rt>0||o.inv>0||o.gr>0||A.hit.includes(o))continue;
-     if(box(bb,hurtbox(o))){A.hit.push(o);if(o.shield){
+    for(const o of fs){if(o===f||o.st<=0||o.rt>0||o.inv>0||o.gr>0||f.hitTargets.has(o))continue;
+     if(box(bb,hurtbox(o))){A.hit.push(o);f.hitTargets.add(o);if(o.shield){
       if(o.parry>0){o.parry=0;o.shE=Math.min(100,o.shE+12);f.stun=Math.max(f.stun,34);f.vx-=f.dir*1.5;f.atk=null;sfx('shield');spark(o.x,o.y-10,'#ffe27a',14)}
       else{o.shE-=A.dmg*2;o.vx+=f.dir*A.kb*.4;f.vx-=f.dir*1.2;sfx('shield');spark(o.x,o.y-10,'#7fd0ff',8)}
-      continue}o.lastHitBy=f.s;f.damageDealt=(f.damageDealt||0)+A.dmg;f.hitlag=Math.max(f.hitlag||0,Math.min(10,2+Math.floor(A.kb*.55)));hurt(o,f.dir,A.dmg,A.kb,A.ang);spark(bb.x+bb.w/2,bb.y+bb.h/2,'#fff3a0',10)}}}
-   if(A.t>=A.dur){if(A.mvy<0)f.vy=-1.2;const connected=A.hit&&A.hit.length>0;f.atk=null;/* Whiffing is punishable; confirmed hits recover faster. */f.endlag=Math.round((connected?(A.k==='dash'?9:5):(A.k==='dash'?19:(A.k==='side'||A.k==='up'||A.k==='down'?14:9)))*(ARCHETYPE_TUNING[A.archetype||'poke']?.recovery||1));if(!f.ground&&A.k!=='proj')f.airLandLag=connected?5:10}}
-  if(f.x<-30||f.x>350||f.y>215||f.y<-70){if(f.lastHitBy>=0&&f.lastHitBy!==f.s){const killer=fs.find(q=>q.s===f.lastHitBy);if(killer)killer.kosCount=(killer.kosCount||0)+1}f.lastHitBy=-1;f.st--;if(!f.ai){f.scienceDamageBoost=1;if(Science.enabled&&!NET.cli){Science.deaths++;Science.bonusPlayer=f.s;openScienceQuestion()}}shake=5;hs=8;flash=0;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:22,c:PORT[f.s],rot:Math.atan2(f.vy,f.vx)});f.rt=f.st>0?70:0;f.atk=null;f.stun=0;if(f.st<=0)f.x=-999}}
+      continue}o.lastHitBy=f.s;f.damageDealt=(f.damageDealt||0)+A.dmg;f.hitlag=Math.max(f.hitlag||0,Math.min(10,2+Math.floor(A.kb*.55)));hurt(o,f.dir,A.dmg,A.kb,A.ang,A.kbg||0);spark(bb.x+bb.w/2,bb.y+bb.h/2,'#fff3a0',10)}}}
+   if(A.t>=A.dur){if(A.mvy<0)f.vy=-1.2;const connected=A.hit&&A.hit.length>0;f.atk=null;if(A.moveData){f.endlag=A.moveData.endLag*.55*(A.archetype?.recovery||1);f.move=null;f.frame=0;f.hitTargets.clear()}else f.endlag=Math.round((connected?(A.k==='dash'?9:5):(A.k==='dash'?19:(A.k==='side'||A.k==='up'||A.k==='down'?14:9)))*(ARCHETYPE_TUNING[A.archetype||'poke']?.recovery||1));if(!f.ground&&A.k!=='proj')f.airLandLag=connected?5:10}}
+  if(f.x<-30||f.x>350||f.y>215||f.y<-70){resetFighterAttack(f);if(f.lastHitBy>=0&&f.lastHitBy!==f.s){const killer=fs.find(q=>q.s===f.lastHitBy);if(killer)killer.kosCount=(killer.kosCount||0)+1}f.lastHitBy=-1;f.st--;if(!f.ai){f.scienceDamageBoost=1;if(Science.enabled&&!NET.cli){Science.deaths++;Science.bonusPlayer=f.s;openScienceQuestion()}}shake=5;hs=8;flash=0;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:22,c:PORT[f.s],rot:Math.atan2(f.vy,f.vx)});f.rt=f.st>0?70:0;f.atk=null;f.stun=0;if(f.st<=0)f.x=-999}}
  for(const p of pj){p.x+=p.vx;p.y+=p.vy;p.vy+=p.gr;p.life--;
   for(const o of fs){if(o===p.o||o.st<=0||o.rt>0||o.inv>0||o.gr>0)continue;
    if(box({x:p.x-p.r,y:p.y-p.r,w:p.r*2,h:p.r*2},hurtbox(o))){if(o.shield){o.shE-=p.dmg*2;sfx('shield');spark(p.x,p.y,'#7fd0ff',6)}else{o.lastHitBy=p.o.s;p.o.damageDealt=(p.o.damageDealt||0)+p.dmg;hurt(o,p.vx>0?1:-1,p.dmg,p.kb,30)}p.life=0;spark(p.x,p.y,'#fff3a0',10)}}
@@ -904,7 +948,7 @@ const BASH64_SUPABASE_URL='https://isjvstnuvnqaroisafmm.supabase.co';
  const BASH64_SUPABASE_PUBLIC_KEY='sb_publishable_amRpIUAVEwsJwT4APxbpDQ_5JZFVfFU';
  function readNetConfig(){return {url:BASH64_SUPABASE_URL,key:BASH64_SUPABASE_PUBLIC_KEY}}
  function startNet(L,lead){applyStage(stagePick);objs.forEach(o=>sc.remove(o));objs=[];pj.forEach(p=>sc.remove(p.m));pj=[];const xs=[95,225,185,135];
- fs=L.map((l,s)=>({s,ch:CH[l.ci],pid:l.pid,ai:!!l.cpu,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,rem:(lead&&l.pid!==NET.me)?{l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0,grab:0}:null,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
+ fs=L.map((l,s)=>{const profile=CH[l.ci].wt>=115||CH[l.ci].spd<=1.12?'heavy':'light';const f={id:String(l.ci),s,ch:CH[l.ci],pid:l.pid,profile,moves:JSON.parse(JSON.stringify(FIGHTERS[profile].moves)),move:null,frame:0,hitTargets:new Set(),weight:CH[l.ci].wt||FIGHTERS[profile].weight,moveSpeed:CH[l.ci].spd||FIGHTERS[profile].moveSpeed,jumpSpeed:CH[l.ci].jmp||FIGHTERS[profile].jumpSpeed,color:CH[l.ci].c||FIGHTERS[profile].color,ai:!!l.cpu,s,ch:CH[l.ci],pid:l.pid,ai:!!l.cpu,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,rem:(lead&&l.pid!==NET.me)?{l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0,grab:0}:null,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,techCd:0,coyote:0,airLandLag:0,shE:100};Object.defineProperty(f,'facing',{get(){return this.dir},set(v){this.dir=v},configurable:true});return f});
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;NET.host=!!lead;NET.cli=!lead;fs.forEach(f=>build(f,sc))}
 function applySnap(s){if(state!=='play'&&state!=='over')return;cdn=s.cdn;tl=s.tl;
  s.f.forEach((d,i)=>{const f=fs[i];if(!f)return;if(d.dmg>f.dmg){spark(f.x,f.y-10,'#ffe27a',8);sfx('hit');shake=3}if(d.st<f.st){shake=5;flash=0;hs=8;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:22,c:PORT[f.s],rot:Math.atan2(f.vy,f.vx)})}
@@ -984,6 +1028,7 @@ function frame(n){try{pollPad()}catch(e){GP.off=1}acc+=Math.min(100,n-last);last
  if(!R)txt("WEBGL IS NEEDED TO PLAY",160,90,"#fff",10);else{view3d();ui();if(fade>0){g.fillStyle="rgba(0,0,0,"+fade+")";g.fillRect(0,0,W,H);fade=Math.max(0,fade-.04)}}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+attachMovePackFileInput(()=>fs,document.getElementById('deviceBar'));
 </script>
 </body>
 </html>
