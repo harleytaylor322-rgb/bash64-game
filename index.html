@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Bash 64</title>
-<meta name="claude:search" content="A playable 3D platform brawler in the style of a 64-bit-era fighting game. Pick one of six armed human fighters (swordsman, cannon soldier, gunslinger, hammer brute, archer, ninja) from a character select screen, each with unique attacks and special moves, and battle three CPU opponents by knocking them off a floating stage. Smooth shaded 3D graphics with real-time shadows, hit-stop and a Smash-style damage HUD; keyboard controls.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d1a"><meta name="description" content="BASH 64 — a free 3D platform brawler with 16 fighters, local multiplayer, CPU battles and online rooms.">
+<meta name="claude:search" content="A playable 2.5D platform fighter with 3D character models, side-view arena combat, depth-rich stages, local multiplayer, CPU battles and online rooms.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d1a"><meta name="description" content="BASH 64 — a 2.5D platform fighter with 3D characters, side-view combat, 16 fighters, local multiplayer, CPU battles and online rooms.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#10131f;--fg:#e9ecf5;--mut:#98a0b8}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e9ecf5;--fg:#10131f;--mut:#4a5168}}
@@ -239,7 +239,7 @@ cv.addEventListener('pointerdown',e=>{au();const q=pos(e);
  else if(state==='select'){const ix=cardAt(q[0],q[1]);if(ix>=0&&e.button===2&&(gameMode==='cpu'||gameMode==='2p')){if(gameMode==='cpu')cpuSel=ix;else p2Sel=ix;return}hand.x=q[0];hand.y=q[1];if(ix>=0){sel=ix;tok=ix}else if(q[1]>165&&q[0]>265)go('rules');else if(q[1]>165&&q[0]>165){RULES.st=Math.max(1,Math.min(5,RULES.st+(q[0]<205?-1:1)));sfx('jump')}else if(q[1]>115)go('stage')}else if(state==='stage'){stagePick=q[0]<160?0:1;start(sel)}});
 function start(i){lastCi=i;if(stagePick===1){PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=400;PL[2].x=400;if(stageMeshes[1])stageMeshes[1].visible=false;if(stageMeshes[2])stageMeshes[2].visible=false}else{PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=92;PL[1].y=86;PL[2].x=178;PL[2].y=86;if(stageMeshes[1])stageMeshes[1].visible=true;if(stageMeshes[2])stageMeshes[2].visible=true}kos.length=0;const cpuChoice=cpuSel===i?(i+1)%CH.length:cpuSel;const others=gameMode==='2p'?[p2Sel]:[cpuChoice,...Array.from({length:CH.length},(_,k)=>k).filter(k=>k!==i&&k!==cpuChoice).sort(()=>Math.random()-.5)].slice(0,RULES.cpu),xs=[95,135,185,225];
  objs.forEach(o=>sc.remove(o));objs=[];pj.forEach(p=>sc.remove(p.m));pj=[];
- fs=[i,...others].map((ci,s)=>({s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,jumpHold:0,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
+ fs=[i,...others].map((ci,s)=>({s,ch:CH[ci],ai:gameMode==='2p'?false:s>0,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,jumpHold:0,x:xs[s],y:40,z:0,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,endlag:0,parry:0,dodgeCd:0,dodge:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;fs.forEach(f=>build(f,sc))}
 const box=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const hurtbox=o=>{const a=o.ch.sz[0],b=o.ch.sz[1];return{x:o.x-6*a,y:o.y-20*b,w:12*a,h:20*b}};
@@ -387,6 +387,7 @@ function step(){
  if(cdn>0){cdn--;for(const k in press)press[k]=0;return}
  if(tl>0&&--tl===0){const a=fs.slice().sort((x,y)=>y.st-x.st||x.dmg-y.dmg);winner=a[0].st===a[1].st&&a[0].dmg===a[1].dmg?null:a[0];state='over';ov=0;sfx('win');return}
  for(const f of fs){
+  f.z=0;
   if(f.st<=0)continue;
   if(f.techCd>0)f.techCd--;if(f.coyote>0)f.coyote--;
   if(f.rt>0){f.rt--;if(f.rt===0){f.x=160;f.y=10;f.vx=f.vy=0;f.dmg=Science.pendingDamage;Science.pendingDamage=0;f.inv=Science.shieldPending?200:130;Science.shieldPending=false;f.jumps=2;f.ub=0;f.shE=100;f.hitlag=0;f.jumpCut=0;f.scienceDamageBoost=Science.bonusPending&&Science.bonusPlayer===f.s?1+Science.pendingBonus:1;if(Science.bonusPlayer===f.s){Science.bonusPending=false;Science.pendingBonus=0}}continue}
@@ -699,7 +700,13 @@ function render3d(){let sx=0,n=0,sY=0,mnX=1e9,mxX=-1e9;
   const fl=f.stun>0&&(t>>1)%2;f.mc.color.set(fl?'#ffffff':f.ch.c);f.md.color.set(fl?'#ffffff':f.ch.d);
   let sy=null;for(const q of PL)if(f.x>q.x-3&&f.x<q.x+q.w+3&&q.y>=f.y-1&&(sy===null||q.y<sy))sy=q.y;
   f.sh.visible=vis&&sy!==null;if(sy!==null){f.sh.position.set(f.x-160,100-sy+.3,f.z);const k=Math.max(.3,1-(sy-f.y)/150);f.sh.scale.set(k,k,k)}}
- const spread=n?mxX-mnX:0,center=n?(mnX+mxX)*.5:0;camX+=(center*.24-camX)*.105;const targetZoom=Math.max(195,Math.min(365,205+spread*.48));camZ+=(targetZoom-camZ)*.055;camY+=((n?sY/n:0)*.12-camY)*.065;if(state==='over'){shake*=.9;endFx()}cam.position.set(camX+(Math.random()-.5)*shake,38+camY+(Math.random()-.5)*shake,camZ);cam.lookAt(camX*.72,8+camY*.48,0);R.render(sc,cam)}
+ const spread=n?mxX-mnX:0,center=n?(mnX+mxX)*.5:0;
+ camX+=(center-camX)*.12;const targetZoom=Math.max(205,Math.min(390,230+spread*.58));camZ+=(targetZoom-camZ)*.055;camY+=((n?sY/n:0)*.12-camY)*.065;
+ if(state==='over'){shake*=.9;endFx()}
+ // Fixed side-on camera: fighters move only across X/Y while full 3D
+ // models, arena depth, lighting, shadows and effects retain dimensionality.
+ cam.position.set(camX+(Math.random()-.5)*shake,72+camY+(Math.random()-.5)*shake,camZ);
+ cam.lookAt(camX,5+camY*.48,0);R.render(sc,cam)}
 function proj(x,y){const v=new THREE.Vector3(x-160,100-y,0).project(cam);return[(v.x+1)*W/2,(1-v.y)*H/2]}
 function view3d(){
  CL.forEach(c=>{c.position.x+=c.userData.v;if(c.position.x>420)c.position.x=-420});
@@ -715,7 +722,7 @@ const tier=d=>d<40?'#fff':d<90?'#ffe27a':d<140?'#ff9a3c':'#8f1010';
 function panel(x,y,w,h,col){g.fillStyle='rgba(8,10,25,.72)';g.fillRect(x,y,w,h);g.strokeStyle=col||'#5b64a8';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)}
 function titleUI(){const w=Math.sin(t*.05)*2;
  g.save();g.translate(160,58+w);g.rotate(-.04);txt('BASH',-44,0,'#ffe27a',42,'center');txt('64',64,6,'#e8362d',46,'center');g.restore();
- txt('3D PLATFORM BRAWLER',160,84,'#fff',9);
+ txt('2.5D PLATFORM FIGHTER',160,84,'#fff',9);
  if((t>>5)%2)txt('PRESS ENTER / CLICK TO START',160,150,'#fff',10);
  txt(CH.length+' FIGHTERS · UNIQUE SPECIALS · 4-WAY FREE-FOR-ALL',160,168,'#9aa3d0',6)}
 function selectUI(){const c=CH[sel];
@@ -889,7 +896,7 @@ const BASH64_SUPABASE_URL='https://isjvstnuvnqaroisafmm.supabase.co';
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;NET.host=!!lead;NET.cli=!lead;fs.forEach(f=>build(f,sc))}
 function applySnap(s){if(state!=='play'&&state!=='over')return;cdn=s.cdn;tl=s.tl;
  s.f.forEach((d,i)=>{const f=fs[i];if(!f)return;if(d.dmg>f.dmg){spark(f.x,f.y-10,'#ffe27a',8);sfx('hit');shake=3}if(d.st<f.st){shake=5;flash=0;hs=8;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:22,c:PORT[f.s],rot:Math.atan2(f.vy,f.vx)})}
-  if(f.tx===undefined){f.x=d.x;f.y=d.y}f.tx=d.x;f.ty=d.y;f.z=d.z;f.vx=d.vx;f.vy=d.vy;f.dir=d.dir;f.dmg=d.dmg;f.st=d.st;f.stun=d.stun;f.inv=d.inv;f.rt=d.rt;f.ground=!!d.g;f.shield=!!d.sh;f.shE=d.shE;f.hang=d.hang;f.atk=d.atk});
+  if(f.tx===undefined){f.x=d.x;f.y=d.y}f.tx=d.x;f.ty=d.y;f.z=0;f.vx=d.vx;f.vy=d.vy;f.dir=d.dir;f.dmg=d.dmg;f.st=d.st;f.stun=d.stun;f.inv=d.inv;f.rt=d.rt;f.ground=!!d.g;f.shield=!!d.sh;f.shE=d.shE;f.hang=d.hang;f.atk=d.atk});
  while(pj.length>s.p.length)sc.remove(pj.pop().m);s.p.forEach((q,i)=>{let o=pj[i];if(o&&(o.r!==q[3]||o.col!==q[4])){sc.remove(o.m);o=null}if(!o){const m=new THREE.Mesh(new THREE.SphereGeometry(q[3],6,5),new THREE.MeshBasicMaterial({color:q[4]}));if(q[3]<=4)m.scale.x=2.6;sc.add(m);o=pj[i]={m,r:q[3],col:q[4]}}o.m.position.set(q[0]-160,100-q[1],q[2])});
  if(s.state==='over'){state='over';ov=0;winner=fs[s.win]||null;sfx('win')}}
 const NET={on:0,lead:0,host:0,cli:0,conn:null,channel:null,client:null,me:'',players:[],err:'',n:0,last:'',room:'',guestConnected:false,joinTimer:null,
