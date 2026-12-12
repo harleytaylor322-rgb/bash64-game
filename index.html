@@ -70,9 +70,9 @@ b{color:var(--fg)}
 <body>
 <div class="wrap"><canvas id="c3" width="320" height="180"></canvas><canvas id="c" width="1280" height="720"></canvas>
 <div id="onlinePanel" aria-hidden="true"><div id="onlineCard"><h2>ONLINE VS</h2><div id="onlineHome"><div style="font:11px system-ui,sans-serif;color:#b9c9e8;margin:0 auto 12px">ONLINE SERVER CONNECTS AUTOMATICALLY</div><button class="primary" id="hostMatchBtn">HOST MATCH</button><br><input id="roomCodeInput" maxlength="5" placeholder="ROOM CODE" autocomplete="off"><br><button id="joinMatchBtn">JOIN MATCH</button><br><button id="onlineBackBtn">BACK TO MENU</button></div><div id="onlineWaiting" style="display:none"><div style="font-size:14px;color:#b9c9e8">SHARE THIS ROOM CODE</div><div id="roomCodeDisplay" style="font:bold 34px monospace;color:#ffd700;letter-spacing:6px;margin:10px"></div><button id="copyRoomBtn">COPY CODE</button><div id="onlineStatus">Waiting for opponent...</div><div><button id="onlinePrevBtn">◀ FIGHTER</button><button id="onlineNextBtn">FIGHTER ▶</button></div><div><button id="onlineStageBtn">STAGE: BATTLEFIELD</button><button id="onlineStockBtn">STOCKS: 3</button><button class="primary" id="onlineStartBtn">START MATCH</button></div><button id="cancelOnlineBtn">CANCEL</button></div></div></div>
-<button id="fullscreenBtn" type="button" aria-label="Toggle fullscreen">⛶ FULL</button><div id="touchControls" aria-label="Touch game controls"><div class="touchCluster" id="touchMove"><button class="touchKey" data-code="KeyW">UP</button><button class="touchKey" data-code="KeyA">◀</button><button class="touchKey" data-code="KeyS">▼</button><button class="touchKey" data-code="KeyD">▶</button></div><div class="touchCluster" id="touchMoves"><button class="touchKey" data-code="KeyK">SPECIAL</button><button class="touchKey" data-code="KeyJ">ATTACK</button><button class="touchKey" data-code="KeyL">SHIELD</button><button class="touchKey" data-code="Space">JUMP</button></div></div><div id="scienceOverlay" aria-hidden="true"><section id="scienceCard" role="dialog" aria-modal="true" aria-labelledby="scienceQuestion"><div id="scienceEyebrow">BASH 64 · SCIENCE BREAK</div><div id="scienceQuestion"></div><div id="scienceAnswers"></div><div id="scienceFeedback" aria-live="polite"></div><button id="scienceContinue" type="button">CONTINUE FIGHT</button></section></div></div>
+<button id="fullscreenBtn" type="button" aria-label="Toggle fullscreen">⛶ FULL</button><div id="touchControls" aria-label="Touch game controls"><div class="touchCluster" id="touchMove"><button class="touchKey" data-code="KeyW">UP</button><button class="touchKey" data-code="KeyA">◀</button><button class="touchKey" data-code="KeyS">▼</button><button class="touchKey" data-code="KeyD">▶</button></div><div class="touchCluster" id="touchMoves"><button class="touchKey" data-code="KeyK">SPECIAL</button><button class="touchKey" data-code="KeyJ">ATTACK</button><button class="touchKey" data-code="KeyL">SHIELD</button><button class="touchKey" data-code="KeyI">GRAB</button><button class="touchKey" data-code="Space">JUMP</button></div></div><div id="scienceOverlay" aria-hidden="true"><section id="scienceCard" role="dialog" aria-modal="true" aria-labelledby="scienceQuestion"><div id="scienceEyebrow">BASH 64 · SCIENCE BREAK</div><div id="scienceQuestion"></div><div id="scienceAnswers"></div><div id="scienceFeedback" aria-live="polite"></div><button id="scienceContinue" type="button">CONTINUE FIGHT</button></section></div></div>
 <div id="deviceBar"><button id="qualityBtn" type="button">GRAPHICS: AUTO</button><button id="fullscreenBarBtn" type="button">FULLSCREEN</button><span id="deviceStatus">Chromebook-friendly settings enabled</span></div><label id="scienceSwitch"><input id="scienceToggle" type="checkbox"> Science Mode <small id="scienceToggleStatus">OFF</small></label>
-<p><b>Move</b> A/D/←/→ · <b>Jump</b> W/↑/Space (x2) · <b>Drop</b> S/↓ · <b>Attack</b> J/Z (tap, or with ←→ ↑ ↓) · <b>Special</b> K/X (tap, or with ←→ ↑ ↓) · <b>Shield</b> hold L · tap L to parry · direction+L dodge · <b>Pause</b> Esc · <b>Mute</b> M · Gamepads work too (A jump, X attack, B special, bumpers shield, Start pause). Every fighter has a different special for each direction — check the list on the select screen.</p>
+<p><b>Move</b> A/D/←/→ · <b>Jump</b> W/↑/Space (x2) · <b>Drop</b> S/↓ · <b>Attack</b> J/Z (tap, or with ←→ ↑ ↓) · <b>Special</b> K/X (tap, or with ←→ ↑ ↓) · <b>Shield</b> hold L · tap L to parry · direction+L dodge · <b>Grab/throw</b> I · <b>Pause</b> Esc · <b>Mute</b> M · Gamepads work too (A jump, X attack, B special, bumpers shield, Start pause). Every fighter has a different special for each direction — check the list on the select screen.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="(function(){var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2';document.head.appendChild(s)})()"></script>
 <script>
@@ -178,8 +178,8 @@ const PL=[{x:60,y:120,w:200,h:50},{x:92,y:86,w:50,h:4},{x:178,y:86,w:50,h:4}];
 let state='title',sel=0,fs=[],pj=[],keys={},press={},shake=0,parts=[],winner=null,t=0,cdn=0;
 let gameMode='cpu',stagePick=0,p2Sel=1,cpuSel=2;
 const CONTROL_PRESETS=[
- {name:'SIMPLE',p1:{l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS',jump:['Space'],atk:'KeyJ',sp:'KeyK',sh:'KeyL'},
-  p2:{l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown',jump:['Numpad0'],atk:'Numpad1',sp:'Numpad2',sh:'Numpad3'}}
+ {name:'SIMPLE',p1:{l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS',jump:['Space'],atk:'KeyJ',sp:'KeyK',sh:'KeyL',grab:'KeyI'},
+  p2:{l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown',jump:['Numpad0'],atk:'Numpad1',sp:'Numpad2',sh:'Numpad3',grab:'Numpad4'}}
 ];
 let controlPreset=0;
 // Opt-in overlay: hidden and non-interactive until Science Mode is enabled and a quiz is active.
@@ -251,10 +251,10 @@ function ctrl(f){if(f.rem)return f.rem;
   const held=q=>Array.isArray(q)?q.some(x=>!!k[x]):!!k[q];
   const tapped=q=>Array.isArray(q)?q.some(x=>!!p[x]):!!p[q];
   return{l:held(map.l),r:held(map.r),u:held(map.u),d:held(map.d),
-   jump:tapped(map.jump),jumpHeld:held(map.jump),atk:!!p[map.atk],sp:!!p[map.sp],sh:!!k[map.sh],
+   jump:tapped(map.jump),jumpHeld:held(map.jump),atk:!!p[map.atk],sp:!!p[map.sp],sh:!!k[map.sh],grab:!!p[map.grab],
    parry:!!p[map.sh]};
  }
- const c={l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0};
+ const c={l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0,grab:0};
  const L=RULES.lv||2,stage=PL[0];
  // Cooldowns are stored on each CPU so decisions do not flicker every frame.
  f.aiAtkCd=Math.max(0,(f.aiAtkCd||0)-1);
@@ -393,6 +393,18 @@ function step(){
   if(f.rt>0){f.rt--;if(f.rt===0){f.x=160;f.y=10;f.vx=f.vy=0;f.dmg=Science.pendingDamage;Science.pendingDamage=0;f.inv=Science.shieldPending?200:130;Science.shieldPending=false;f.jumps=2;f.ub=0;f.shE=100;f.hitlag=0;f.jumpCut=0;f.scienceDamageBoost=Science.bonusPending&&Science.bonusPlayer===f.s?1+Science.pendingBonus:1;if(Science.bonusPlayer===f.s){Science.bonusPending=false;Science.pendingBonus=0}}continue}
   if(f.hitlag>0){f.hitlag--;continue}
   const c=ctrl(f),a=f.atk;
+  if(f.grabCd>0)f.grabCd--;
+  // Close-range grab beats a held shield; a clean throw launches with a readable arc.
+  if(c.grab&&f.grabCd<=0&&f.stun<=0&&!f.atk&&!f.hang&&!f.shield){
+   let target=null,best=1e9;
+   for(const o of fs){if(o===f||o.st<=0||o.rt>0||o.inv>0||o.gr>0)continue;
+    const dx=(o.x-f.x)*f.dir,dy=Math.abs((o.y-10)-(f.y-10));
+    if(dx>=-2&&dx<=23&&dy<24){const d=dx+dy*.35;if(d<best){best=d;target=o}}
+   }
+   f.grabCd=68;
+   if(target){target.shield=0;target.shE=Math.max(0,(target.shE||100)-9);target.lastHitBy=f.s;f.damageDealt=(f.damageDealt||0)+8;target.hitlag=Math.max(target.hitlag||0,4);hurt(target,f.dir,8,3.7,38);f.vx-=f.dir*.28;f.endlag=Math.max(f.endlag||0,15);spark((f.x+target.x)/2,(f.y+target.y)/2-9,'#ffe27a',13);sfx('hit')}
+   else{f.endlag=Math.max(f.endlag||0,11);spark(f.x+f.dir*12,f.y-9,'#9eeaff',4)}
+  }
   if(f.shE===undefined)f.shE=100;if(f.gc>0)f.gc--;
   if(f.parry>0)f.parry--;
   if(f.dodgeCd>0)f.dodgeCd--;
@@ -892,7 +904,7 @@ const BASH64_SUPABASE_URL='https://isjvstnuvnqaroisafmm.supabase.co';
  const BASH64_SUPABASE_PUBLIC_KEY='sb_publishable_amRpIUAVEwsJwT4APxbpDQ_5JZFVfFU';
  function readNetConfig(){return {url:BASH64_SUPABASE_URL,key:BASH64_SUPABASE_PUBLIC_KEY}}
  function startNet(L,lead){if(stagePick===1){PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=400;PL[2].x=400;if(stageMeshes[1])stageMeshes[1].visible=false;if(stageMeshes[2])stageMeshes[2].visible=false}else{PL[0].x=60;PL[0].y=120;PL[0].w=200;PL[1].x=92;PL[2].x=178;if(stageMeshes[1])stageMeshes[1].visible=true;if(stageMeshes[2])stageMeshes[2].visible=true}objs.forEach(o=>sc.remove(o));objs=[];pj.forEach(p=>sc.remove(p.m));pj=[];const xs=[95,225,185,135];
- fs=L.map((l,s)=>({s,ch:CH[l.ci],pid:l.pid,ai:!!l.cpu,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,rem:(lead&&l.pid!==NET.me)?{l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0}:null,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
+ fs=L.map((l,s)=>({s,ch:CH[l.ci],pid:l.pid,ai:!!l.cpu,kosCount:0,damageDealt:0,lastHitBy:-1,hitlag:0,jumpCut:0,rem:(lead&&l.pid!==NET.me)?{l:0,r:0,u:0,d:0,jump:0,jumpHeld:0,atk:0,sp:0,sh:0,grab:0}:null,x:xs[s],y:40,z:(s-1.5)*5,vx:0,vy:0,dir:s%2?-1:1,dmg:RULES.dm,st:RULES.st,jumps:2,ground:false,atk:null,stun:0,inv:60,rt:0,cd:0,ub:0,techCd:0,coyote:0,airLandLag:0,shE:100}));
  parts=[];winner=null;press={};cdn=170;tl=RULES.tm*3600;ov=0;camX=0;camY=0;camZ=250;state='play';fade=1;NET.host=!!lead;NET.cli=!lead;fs.forEach(f=>build(f,sc))}
 function applySnap(s){if(state!=='play'&&state!=='over')return;cdn=s.cdn;tl=s.tl;
  s.f.forEach((d,i)=>{const f=fs[i];if(!f)return;if(d.dmg>f.dmg){spark(f.x,f.y-10,'#ffe27a',8);sfx('hit');shake=3}if(d.st<f.st){shake=5;flash=0;hs=8;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:22,c:PORT[f.s],rot:Math.atan2(f.vy,f.vx)})}
@@ -921,13 +933,13 @@ const NET={on:0,lead:0,host:0,cli:0,conn:null,channel:null,client:null,me:'',pla
   else if(m.t==='stage'){stagePick=m.stage?1:0;document.getElementById('onlineStageBtn').textContent='STAGE: '+(stagePick?'FINAL DESTINATION':'BATTLEFIELD');}
   else if(m.t==='stocks'){RULES.st=Math.max(1,Math.min(5,m.stocks|0));document.getElementById('onlineStockBtn').textContent='STOCKS: '+RULES.st;}
   else if(m.t==='start'){stagePick=m.stage?1:0;RULES.st=m.stocks||RULES.st;RULES.dm=m.dm||0;RULES.rt=m.rt||1;RULES.tm=m.tm||0;startNet(m.lineup,false);closeOnlinePanel();}
-  else if(m.t==='inp'&&this.host){const f=fs.find(q=>q.pid==='guest');if(f&&f.rem){Object.assign(f.rem,m.k||{});Object.assign(f.rem,{jump:!!(m.p&&m.p.jump),jumpHeld:!!(m.p&&m.p.jumpHeld),atk:!!(m.p&&m.p.atk),sp:!!(m.p&&m.p.sp),parry:!!(m.p&&m.p.sh)})}}
+  else if(m.t==='inp'&&this.host){const f=fs.find(q=>q.pid==='guest');if(f&&f.rem){Object.assign(f.rem,m.k||{});Object.assign(f.rem,{jump:!!(m.p&&m.p.jump),jumpHeld:!!(m.p&&m.p.jumpHeld),atk:!!(m.p&&m.p.atk),sp:!!(m.p&&m.p.sp),grab:!!(m.p&&m.p.grab),parry:!!(m.p&&m.p.sh)})}}
   else if(m.t==='snap'&&this.cli)applySnap(m.d);
   else if(m.t==='left'||m.t==='hostleft'){this.disconnected()}
  },
  disconnected(){const was=state==='play'||state==='over'||state==='lobby'||this.on;try{if(this.conn&&this.conn.open)this.broadcast({t:'left'})}catch(e){}this.cleanup();if(was){go('menu');closeOnlinePanel();this.err='OPPONENT DISCONNECTED';document.getElementById('onlineStartBtn').disabled=true;}}
  ,begin(){if(!this.host||!this.guestConnected||!this.conn||!this.conn.open)return;const lineup=[{ci:sel,pid:'host'},{ci:p2Sel,pid:'guest'}];this.broadcast({t:'start',lineup,stage:stagePick,stocks:RULES.st,dm:RULES.dm,rt:RULES.rt,tm:RULES.tm});startNet(lineup,true);closeOnlinePanel()},
- sendInput(){if(!this.cli||!this.conn)return;const k=keys,p=press,b=v=>!!v,m={t:'inp',k:{l:b(k.KeyA||k.ArrowLeft),r:b(k.KeyD||k.ArrowRight),u:b(k.KeyW||k.ArrowUp),d:b(k.KeyS||k.ArrowDown),sh:b(k.KeyL||k.KeyC)},p:{jump:b(p.KeyW||p.ArrowUp||p.Space),jumpHeld:b(k.KeyW||k.ArrowUp||k.Space||k.Numpad0),atk:b(p.KeyJ||p.KeyZ),sp:b(p.KeyK||p.KeyX),sh:b(p.KeyL)}};const str=JSON.stringify(m);if(str!==this.last||m.p.jump||m.p.atk||m.p.sp){this.broadcast(m);this.last=str}for(const q in press)press[q]=0},
+ sendInput(){if(!this.cli||!this.conn)return;const k=keys,p=press,b=v=>!!v,m={t:'inp',k:{l:b(k.KeyA||k.ArrowLeft),r:b(k.KeyD||k.ArrowRight),u:b(k.KeyW||k.ArrowUp),d:b(k.KeyS||k.ArrowDown),sh:b(k.KeyL||k.KeyC)},p:{jump:b(p.KeyW||p.ArrowUp||p.Space),jumpHeld:b(k.KeyW||k.ArrowUp||k.Space||k.Numpad0),atk:b(p.KeyJ||p.KeyZ),sp:b(p.KeyK||p.KeyX),sh:b(p.KeyL),grab:b(p.KeyI)}};const str=JSON.stringify(m);if(str!==this.last||m.p.jump||m.p.atk||m.p.sp||m.p.grab){this.broadcast(m);this.last=str}for(const q in press)press[q]=0},
  sendSnap(){if(!this.host||(state!=='play'&&state!=='over')||this.n++%2)return;const r=v=>Math.round((v||0)*10)/10;this.broadcast({t:'snap',d:{cdn,tl,state,win:winner?fs.indexOf(winner):-1,f:fs.map(f=>({x:r(f.x),y:r(f.y),z:f.z,vx:r(f.vx),vy:r(f.vy),dir:f.dir,dmg:r(f.dmg),st:f.st,stun:f.stun,inv:f.inv,rt:f.rt,g:f.ground?1:0,sh:f.shield?1:0,shE:Math.round(f.shE||0),hang:f.hang||0,atk:f.atk?{k:f.atk.k,t:f.atk.t,a0:f.atk.a0,a1:f.atk.a1,w:f.atk.w,h:f.atk.h,ox:f.atk.ox,oy:f.atk.oy,dur:f.atk.dur}:null})),p:pj.map(p=>[Math.round(p.x),Math.round(p.y),p.z,p.r,p.col])}})},
  lerp(){for(const f of fs)if(f.tx!==undefined){if(Math.abs(f.tx-f.x)>50)f.x=f.tx;else f.x+=(f.tx-f.x)*.45;if(Math.abs(f.ty-f.y)>50)f.y=f.ty;else f.y+=(f.ty-f.y)*.45}parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.l--});parts=parts.filter(p=>p.l>0);shake*=.9}
 };
