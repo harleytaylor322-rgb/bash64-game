@@ -471,7 +471,7 @@ function txt(s,x,y,col,size,al){g.save();g.font='italic 900 '+size+'px Impact,"A
 function icon(c,x,y){g.fillStyle='#000';g.fillRect(x-9,y-8,18,16);g.fillStyle=c.hd;g.fillRect(x-8,y-7,16,14);g.fillStyle=c.hr;g.fillRect(x-8,y-7,16,5);g.fillStyle=c.c;g.fillRect(x-8,y+4,16,3);g.fillStyle=c.a;g.fillRect(x-8,y+3,16,1);
  if(c.vz){g.fillStyle=c.vz;g.fillRect(x-6,y-1,12,3)}else{g.fillStyle='#fff';g.fillRect(x-5,y-1,3,3);g.fillRect(x+2,y-1,3,3);g.fillStyle='#000';g.fillRect(x-4,y,1,2);g.fillRect(x+3,y,1,2)}}
 // ---------- 3D ----------
-let R=null,cam,sc,sc2,cam2,objs=[],camX=0,camY=0,camZ=250,prevF=[];const CL=[];
+let R=null,cam,sc,sc2,cam2,objs=[],camX=0,camY=0,camZ=250,prevF=[];const CL=[],AMBIENT=[];
 function tex(fn,rx,ry){const k=document.createElement('canvas');k.width=k.height=16;fn(k.getContext('2d'));const T=new THREE.CanvasTexture(k);T.magFilter=T.minFilter=THREE.NearestFilter;T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(rx,ry);return T}
 const grass=c=>{c.fillStyle='#3aa845';c.fillRect(0,0,16,16);c.fillStyle='#46c04f';c.fillRect(0,0,8,8);c.fillRect(8,8,8,8)};
 const dirt=c=>{c.fillStyle='#6b4423';c.fillRect(0,0,16,16);c.fillStyle='#55361b';c.fillRect(0,7,16,1);c.fillRect(0,15,16,1);c.fillRect(7,0,1,8);c.fillRect(15,8,1,8)};
@@ -607,6 +607,15 @@ try{R=new THREE.WebGLRenderer({canvas:c3,antialias:!DEVICE_LOW,powerPreference:"
  sc.fog=new THREE.Fog(0xb0639b,320,800);bp.material.fog=false;
  const cm=new THREE.MeshBasicMaterial({color:0xffe6f0,transparent:true,opacity:.8,fog:false});
  for(let i=0;i<9;i++){const cg=new THREE.Group();for(let j=0;j<3;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(14-j*2,10,8),cm);s.position.set((j-1)*16,j%2*4,0);s.scale.y=.55;cg.add(s)}cg.position.set(-400+i*95,15+(i*37)%80,-210-(i%3)*30);cg.userData.v=.12+i%3*.05;sc.add(cg);CL.push(cg)}
+ // Low-cost floating sky motes add depth without obscuring the fighters.
+ const moteGeo=new THREE.OctahedronGeometry(1.35,0);
+ for(let i=0;i<18;i++){
+  const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xffd98a:i%3===1?0x8ddfff:0xd7c5ff,transparent:true,opacity:.38,depthWrite:false});
+  const mote=new THREE.Mesh(moteGeo,mat);
+  mote.position.set(-290+(i*37)%580,-95+(i*29)%190,-125-(i%4)*18);
+  mote.rotation.set(i*.7,i*1.3,i*.35);mote.userData.phase=i*.73;
+  sc.add(mote);AMBIENT.push(mote);
+ }
  const sun=new THREE.Mesh(new THREE.CircleGeometry(34,28),new THREE.MeshBasicMaterial({color:0xffd890,fog:false}));sun.position.set(110,75,-280);sc.add(sun);
  const gl=new THREE.Mesh(new THREE.CircleGeometry(70,28),new THREE.MeshBasicMaterial({color:0xffb070,transparent:true,opacity:.25,fog:false}));gl.position.set(110,75,-281);sc.add(gl);
  const LM=(c)=>new THREE.MeshLambertMaterial({color:c,flatShading:true}),at=(geo,m,x,y,z,rx)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);if(rx)q.rotation.x=rx;sc.add(q);return q};
@@ -692,7 +701,9 @@ function render3d(){let sx=0,n=0,sY=0,mnX=1e9,mxX=-1e9;
   f.sh.visible=vis&&sy!==null;if(sy!==null){f.sh.position.set(f.x-160,100-sy+.3,f.z);const k=Math.max(.3,1-(sy-f.y)/150);f.sh.scale.set(k,k,k)}}
  const spread=n?mxX-mnX:0,center=n?(mnX+mxX)*.5:0;camX+=(center*.24-camX)*.105;const targetZoom=Math.max(195,Math.min(365,205+spread*.48));camZ+=(targetZoom-camZ)*.055;camY+=((n?sY/n:0)*.12-camY)*.065;if(state==='over'){shake*=.9;endFx()}cam.position.set(camX+(Math.random()-.5)*shake,38+camY+(Math.random()-.5)*shake,camZ);cam.lookAt(camX*.72,8+camY*.48,0);R.render(sc,cam)}
 function proj(x,y){const v=new THREE.Vector3(x-160,100-y,0).project(cam);return[(v.x+1)*W/2,(1-v.y)*H/2]}
-function view3d(){CL.forEach(c=>{c.position.x+=c.userData.v;if(c.position.x>420)c.position.x=-420});
+function view3d(){
+ CL.forEach(c=>{c.position.x+=c.userData.v;if(c.position.x>420)c.position.x=-420});
+ AMBIENT.forEach((m,i)=>{m.rotation.x+=.006+(i%3)*.002;m.rotation.y+=.009;m.position.y+=Math.sin(t*.018+m.userData.phase)*.012;if(m.position.y>110)m.position.y=-105;});
  if(state==='select'){sc2.children.forEach(o=>{if(o.userData.i!==undefined){o.rotation.x=t*.01*(1+o.userData.i%3);o.rotation.y=t*.013}});
   prevF.forEach((f,i)=>{f.G.visible=i===sel;if(i!==sel)return;const ph=t%200,k=['jab','up','proj','dash','side','slam'][(t/200|0)%6];
    f.atk=ph>120?{k,t:ph-120,dur:60,a0:10,a1:30}:null;f.ground=!(f.atk&&k==='slam');f.G.rotation.y=.5+Math.sin(t*.02)*.7;f.G.position.set(28,0,0);f.G.scale.set(f.bs[0]*.85,f.bs[1]*.85,f.bs[0]*.85);pose(f,t)});
