@@ -65,7 +65,7 @@ function rectOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>
 function attackName(f){
  const left=f.id===0?down('a'):down('ArrowLeft'),right=f.id===0?down('d'):down('ArrowRight');
  const up=f.id===0?down('w'):down('ArrowUp'),dn=f.id===0?down('s'):down('ArrowDown');
- if(!f.ground&&up&&tap(f.id===0?'h':'Shift'))return 'upB';
+ if(!f.ground&&tap(f.id===0?'h':'Shift'))return 'upB';
  if(!f.ground&&dn)return 'dair';
  if(!f.ground&&(left||right))return 'fair';
  if(up)return 'utilt';
