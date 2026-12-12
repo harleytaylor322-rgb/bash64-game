@@ -318,12 +318,34 @@ function ctrl(f){if(f.rem)return f.rem;
  return c
 }
 function spark(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=1.1+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-0.7,l:14+Math.random()*10,c:i%4===0?'#fff4c4':col})}}
+// Frame-data layer for BASH 64's existing 3D combat. Values are 60 Hz frames.
+const MOVE_FRAME_DATA={
+ jab:{total:16,start:3,end:5},ftilt:{total:26,start:7,end:10},
+ utilt:{total:24,start:6,end:11},dair:{total:34,start:12,end:16},
+ fair:{total:22,start:7,end:11},dash:{total:24,start:6,end:11}
+};
+const ARCHETYPE_TUNING={
+ fast:{speed:1.06,damage:.94,kb:.96,recovery:.88},
+ heavy:{speed:.91,damage:1.12,kb:1.12,recovery:1.14},
+ poke:{speed:.97,damage:1.02,kb:1.02,recovery:1.02}
+};
+function combatArchetype(ch){
+ if(ch.spd>=1.65||ch.wt<=90)return 'fast';
+ if(ch.wt>=118||ch.spd<=1.12)return 'heavy';
+ return 'poke';
+}
 function doAtk(f,c){
  if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');
  const moving=!f.ai&&Math.abs(f.vx)>1.15&&(c.l||c.r),air=!f.ground;
- const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab',m=air&&f.ch.airMv&&f.ch.airMv[k]?f.ch.airMv[k]:f.ch.mv[k];
-
- f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1),kb:m[1],w:m[2],h:m[3],ox:m[4],oy:m[5],dur:m[6],a0:m[7],a1:m[8],ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[]};
+ const k=moving?'dash':c.u?'up':c.d?'down':(c.l||c.r)?'side':'jab';
+ const moveKey=k==='up'?'utilt':k==='down'?(air?'dair':'ftilt'):k==='side'?(air?'fair':'ftilt'):k==='dash'?'dash':'jab';
+ const m=air&&f.ch.airMv&&f.ch.airMv[k]?f.ch.airMv[k]:f.ch.mv[k];
+ const archetype=ARCHETYPE_TUNING[combatArchetype(f.ch)],frames=MOVE_FRAME_DATA[moveKey]||MOVE_FRAME_DATA.jab;
+ const total=Math.max(7,Math.round(frames.total*archetype.speed));
+ const start=Math.max(1,Math.round(frames.start*archetype.speed));
+ const end=Math.max(start+1,Math.round(frames.end*archetype.speed));
+ f.atk={k,dmg:m[0]*(f.scienceDamageBoost||1)*archetype.damage,kb:m[1]*archetype.kb,w:m[2],h:m[3],ox:m[4],oy:m[5],dur:total,a0:start,a1:end,ang:(k==='down'&&!f.ground)?-70:m[9],t:0,hit:[],moveKey,archetype};
+ f.endlag=Math.max(f.endlag||0,Math.round((total-end)*archetype.recovery*.35));
  if(k==='dash')spark(f.x+f.dir*7,f.y-8,f.ch.a,5);else if(k==='up')spark(f.x,f.y-15,f.ch.a,4);else spark(f.x+f.dir*6,f.y-9,f.ch.a,3);
 }
 function doSp(f,c){if(f.inv>15)f.inv=15;if(!f.ai)sfx('swing');const sl=c.u?'u':c.d?'d':(c.l||c.r)?'s':'n',s=f.ch.sp[sl];
