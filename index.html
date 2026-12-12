@@ -357,6 +357,7 @@ function step(){
  if(tl>0&&--tl===0){const a=fs.slice().sort((x,y)=>y.st-x.st||x.dmg-y.dmg);winner=a[0].st===a[1].st&&a[0].dmg===a[1].dmg?null:a[0];state='over';ov=0;sfx('win');return}
  for(const f of fs){
   if(f.st<=0)continue;
+  if(f.techCd>0)f.techCd--;if(f.coyote>0)f.coyote--;
   if(f.rt>0){f.rt--;if(f.rt===0){f.x=160;f.y=10;f.vx=f.vy=0;f.dmg=Science.pendingDamage;Science.pendingDamage=0;f.inv=Science.shieldPending?200:130;Science.shieldPending=false;f.jumps=2;f.ub=0;f.shE=100;f.hitlag=0;f.jumpCut=0;f.scienceDamageBoost=Science.bonusPending&&Science.bonusPlayer===f.s?1+Science.pendingBonus:1;if(Science.bonusPlayer===f.s){Science.bonusPending=false;Science.pendingBonus=0}}continue}
   if(f.hitlag>0){f.hitlag--;continue}
   const c=ctrl(f),a=f.atk;
@@ -376,7 +377,7 @@ function step(){
    if(c.u||c.jump||c.d||(s<0?c.l:c.r)||f.hang<=0){f.gc=30;
     if(c.u){f.x=f.hx-s*9;f.y=120;f.ground=true;f.vy=0;f.jumps=2}else if(c.jump){f.vy=-f.ch.jmp;f.vx=-s*1.4;f.jumps=1}
     f.hang=0}continue}
-  if(f.stun>0){const di=(c.r?1:0)-(c.l?1:0),diY=(c.u?1:0)-(c.d?1:0);if(di)f.vx+=di*.11;if(diY)f.vy-=diY*.075;f.vx=Math.max(-8.5,Math.min(8.5,f.vx));f.vy=Math.max(-8.5,Math.min(8.5,f.vy));f.stun--;if(f.stun===0)f.gr=12}if(f.gr>0)f.gr--;if(f.inv>0)f.inv--;if(f.cd>0)f.cd--;
+  if(f.stun>0){const di=(c.r?1:0)-(c.l?1:0),diY=(c.u?1:0)-(c.d?1:0);/* Directional influence: steer away from the blast and shape launch angle. */if(di)f.vx+=di*.19;if(diY)f.vy-=diY*.13;f.vx=Math.max(-9.5,Math.min(9.5,f.vx));f.vy=Math.max(-9.5,Math.min(9.5,f.vy));/* A timed shield press near the floor converts a hard landing into a tech. */if(c.sh&&f.techCd<=0&&f.vy>1.8&&f.y>90){f.vy=-2.1;f.vx*=.62;f.stun=Math.max(0,f.stun-20);f.inv=Math.max(f.inv,12);f.techCd=42;f.endlag=7;spark(f.x,f.y,'#9eeaff',10);sfx('shield')}f.stun--;if(f.stun===0)f.gr=12}if(f.gr>0)f.gr--;if(f.inv>0)f.inv--;if(f.cd>0)f.cd--;
   if(f.bA>0)f.bA--;if(f.bS>0)f.bS--;if(f.bJ>0)f.bJ--;if((f.endlag||0)>0)f.endlag--;if(c.atk)f.bA=7;if(c.sp)f.bS=7;if(c.jump)f.bJ=7;
   if(f.stun<=0){
    if(!a||!a.lock){
@@ -385,25 +386,27 @@ function step(){
     if(ax){if(f.vx*ax<-.15)f.vx*=grounded?.72:.94;f.vx+=ax*accel;if(!a)f.dir=ax;}
     else f.vx*=grounded?.76:.985;
     const topSpeed=f.ch.spd*(grounded?1.62:1.34);f.vx=Math.max(-topSpeed,Math.min(topSpeed,f.vx));
-    if(f.bJ>0&&f.jumps>0){f.bJ=0;f.vy=-f.ch.jmp*(grounded?1:.92);f.jumps--;f.ground=false;f.jumpCut=0;spark(f.x,f.y,'#fff',5);if(!f.ai)sfx('jump')}
+    if(f.bJ>0&&(f.jumps>0||f.coyote>0)){f.bJ=0;f.vy=-f.ch.jmp*(grounded||f.coyote>0?1:.92);if(f.coyote>0&&f.jumps===0)f.jumps=1;f.jumps=Math.max(0,f.jumps-1);f.coyote=0;f.ground=false;f.jumpCut=0;spark(f.x,f.y,'#fff',5);if(!f.ai)sfx('jump')}
     // Releasing jump early cuts upward momentum for a short hop; holding gives a full hop.
     if(f.vy<-.8&&!c.jumpHeld&&!f.jumpCut){f.vy*=.58;f.jumpCut=1;}
     if(!f.atk&&(f.endlag||0)<=0){if(f.bA>0){f.bA=0;doAtk(f,c)}else if(f.bS>0&&f.cd<=0){f.bS=0;doSp(f,c)}}}}
   const A=f.atk;
   if(!(A&&A.gv)){const fastFall=c.d&&f.stun<=0&&!A&&!f.ground;const gravity=fastFall?.52:.235;const terminal=fastFall?8.2:5.2;f.vy=Math.min(f.vy+gravity,terminal);}
   if(A){if(A.mvx!==undefined)f.vx=A.mvx;if(A.mvy!==undefined)f.vy=A.mvy;if(A.inv)f.inv=Math.max(f.inv,2)}
-  const py=f.y;f.x+=f.vx;f.y+=f.vy;const was=f.ground;f.ground=false;
-  for(const p of PL){if(f.vy>=0&&f.x>p.x-3&&f.x<p.x+p.w+3&&py<=p.y+.5&&f.y>=p.y&&!(c.d&&p.h<10&&f.stun<=0&&!A)){f.y=p.y;f.vy=0;f.ground=true;f.jumps=2;f.ub=0;f.hn=0;if(!was&&py<f.y-1.5)spark(f.x,f.y,'#d8d0c0',4);f.sq=8;if(A&&A.k==='slam'&&!was){shake=4;spark(f.x,f.y,'#fff',8)}}}
+  const py=f.y;f.x+=f.vx;f.y+=f.vy;const was=f.ground;f.ground=false;if(was)f.coyote=5;
+  for(const p of PL){if(f.vy>=0&&f.x>p.x-3&&f.x<p.x+p.w+3&&py<=p.y+.5&&f.y>=p.y&&!(c.d&&p.h<10&&f.stun<=0&&!A)){f.y=p.y;f.vy=0;f.ground=true;f.jumps=2;f.ub=0;f.hn=0;f.coyote=0;if(!was&&f.airLandLag>0){f.endlag=Math.max(f.endlag||0,f.airLandLag);f.airLandLag=0;spark(f.x,f.y,'#b9dfff',5)}if(!was&&py<f.y-1.5)spark(f.x,f.y,'#d8d0c0',4);f.sq=8;if(A&&A.k==='slam'&&!was){shake=4;spark(f.x,f.y,'#fff',8)}}}
   {const p=PL[0];if(f.x+6>p.x&&f.x-6<p.x+p.w&&f.y>p.y+.5&&f.y-20<p.y+p.h){const l=f.x+6-p.x,r=p.x+p.w-(f.x-6),b=p.y+p.h-(f.y-20);if(b<=l&&b<=r){f.y=p.y+p.h+20;if(f.vy<0)f.vy=0}else if(l<r){f.x=p.x-6;if(f.vx>0)f.vx=0}else{f.x=p.x+p.w+6;if(f.vx<0)f.vx=0}}}
   if(!f.ground&&!f.hang&&!f.gc&&f.vy>0&&!A&&f.stun<=0&&f.y>112&&f.y<152){for(const s of[-1,1]){const e=s<0?60:260;if(s*(f.x-e)>0&&s*(f.x-e)<16&&!fs.some(o=>o!==f&&o.hang&&o.hx===e+s*5)){f.hn=(f.hn||0)+1;f.hang=Math.max(50,200-(f.hn-1)*50);f.hx=e+s*5;f.hs=s;f.dir=-s;f.jumps=2;f.ub=0;f.vx=f.vy=0;spark(f.x,f.y-20,'#fff',4)}}}
   if(A){A.t++;
    if(A.w&&A.t>=A.a0&&A.t<=A.a1){const bb=hb(f,A);
+    /* Meaty attacks clash: equal-priority active strikes cancel instead of trading through each other. */for(const rival of fs){if(rival===f||!rival.atk||!rival.atk.w||rival.st<=0||rival.atk.t<rival.atk.a0||rival.atk.t>rival.atk.a1||A.k==='proj'||rival.atk.k==='proj')continue;const rb=hb(rival,rival.atk);if(box(bb,rb)){A.t=A.dur;rival.atk.t=rival.atk.dur;f.atk=null;rival.atk=null;f.endlag=Math.max(f.endlag||0,9);rival.endlag=Math.max(rival.endlag||0,9);f.vx-=f.dir*.7;rival.vx-=rival.dir*.7;spark((f.x+rival.x)/2,(f.y+rival.y)/2,'#fff2a6',13);shake=2;sfx('shield');break}}
+    if(!f.atk)continue;
     for(const o of fs){if(o===f||o.st<=0||o.rt>0||o.inv>0||o.gr>0||A.hit.includes(o))continue;
      if(box(bb,hurtbox(o))){A.hit.push(o);if(o.shield){
       if(o.parry>0){o.parry=0;o.shE=Math.min(100,o.shE+12);f.stun=Math.max(f.stun,34);f.vx-=f.dir*1.5;f.atk=null;sfx('shield');spark(o.x,o.y-10,'#ffe27a',14)}
       else{o.shE-=A.dmg*2;o.vx+=f.dir*A.kb*.4;f.vx-=f.dir*1.2;sfx('shield');spark(o.x,o.y-10,'#7fd0ff',8)}
       continue}o.lastHitBy=f.s;f.damageDealt=(f.damageDealt||0)+A.dmg;f.hitlag=Math.max(f.hitlag||0,Math.min(10,2+Math.floor(A.kb*.55)));hurt(o,f.dir,A.dmg,A.kb,A.ang);spark(bb.x+bb.w/2,bb.y+bb.h/2,'#fff3a0',10)}}}
-   if(A.t>=A.dur){if(A.mvy<0)f.vy=-1.2;f.atk=null;f.endlag=A.k==='dash'?13:(A.k==='side'||A.k==='up'||A.k==='down'?8:4)}}
+   if(A.t>=A.dur){if(A.mvy<0)f.vy=-1.2;const connected=A.hit&&A.hit.length>0;f.atk=null;/* Whiffing is punishable; confirmed hits recover faster. */f.endlag=connected?(A.k==='dash'?9:5):(A.k==='dash'?19:(A.k==='side'||A.k==='up'||A.k==='down'?14:9));if(!f.ground&&A.k!=='proj')f.airLandLag=connected?5:10}}
   if(f.x<-30||f.x>350||f.y>215||f.y<-70){if(f.lastHitBy>=0&&f.lastHitBy!==f.s){const killer=fs.find(q=>q.s===f.lastHitBy);if(killer)killer.kosCount=(killer.kosCount||0)+1}f.lastHitBy=-1;f.st--;if(!f.ai){f.scienceDamageBoost=1;if(Science.enabled&&!NET.cli){Science.deaths++;Science.bonusPlayer=f.s;openScienceQuestion()}}shake=7;hs=18;flash=1;sfx('ko');kos.push({x:Math.max(5,Math.min(315,f.x)),y:Math.max(5,Math.min(175,f.y)),l:60,c:PORT[f.s]});spark(Math.max(5,Math.min(315,f.x)),Math.max(5,Math.min(175,f.y)),PORT[f.s],24);f.rt=f.st>0?70:0;f.atk=null;f.stun=0;if(f.st<=0)f.x=-999}}
  for(const p of pj){p.x+=p.vx;p.y+=p.vy;p.vy+=p.gr;p.life--;
   for(const o of fs){if(o===p.o||o.st<=0||o.rt>0||o.inv>0||o.gr>0)continue;
